@@ -15,7 +15,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Tests run against the production build, never a server left over from before.
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+    command: `npm run build && npx vite preview --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}/llamaterm/`,
     reuseExistingServer: false,
     timeout: 120_000,

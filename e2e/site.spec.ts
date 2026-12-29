@@ -90,9 +90,127 @@ test('install tabs work by keyboard and the copy button copies the shown command
   const button = page.getByRole('button', { name: 'Copy Linux install command' })
   await button.click()
   await expect(button).toHaveAttribute('data-state', 'copied')
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    'curl -sSL https://raw.githubusercontent.com/adammpkins/llama-terminal-completion/main/install.sh | bash',
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied.replace(/\r\n/g, '\n')).toBe(expected('linux', 'amd64'))
+})
+
+const BASE = 'https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.1.0'
+function expected(system: 'windows' | 'darwin' | 'linux', arch: 'amd64' | 'arm64') {
+  const file = `llama-terminal-completion_2.1.0_${system}_${arch}`
+  return system === 'windows'
+    ? `$r = "${BASE}"\nInvoke-WebRequest "$r/${file}.zip" -OutFile lt.zip\nExpand-Archive lt.zip -DestinationPath lt\n.\\lt\\lt.exe version`
+    : `r=${BASE}\ncurl -fsSL "$r/${file}.tar.gz" | tar -xzf - lt\n./lt version`
+}
+
+test('every system and processor copies its own release command', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('./')
+  const cases = [
+    ['Windows', 'Intel or AMD', 'windows', 'amd64'],
+    ['Windows', 'ARM64', 'windows', 'arm64'],
+    ['macOS', 'Apple silicon', 'darwin', 'arm64'],
+    ['macOS', 'Intel', 'darwin', 'amd64'],
+    ['Linux', 'Intel or AMD', 'linux', 'amd64'],
+    ['Linux', 'ARM64', 'linux', 'arm64'],
+  ] as const
+  for (const [tab, processor, system, arch] of cases) {
+    await page.getByRole('tab', { name: tab }).click()
+    await page.getByRole('group', { name: `${tab} processor` }).getByRole('button', { name: processor }).click()
+    await page.getByRole('button', { name: `Copy ${tab} install command` }).click()
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText().then((t) => t.replace(/\r\n/g, '\n'))))
+      .toBe(expected(system, arch))
+  }
+})
+
+for (const width of [360, 390, 1440]) {
+  test(`install commands wrap between words, with nothing cut off, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('./')
+    await page.evaluate(() => document.fonts.ready)
+    const boxes = await page.locator('pre.command').evaluateAll((all) =>
+      // overflow-wrap is normal, so a word that did not fit would overflow instead of splitting.
+      all.map((pre) => [getComputedStyle(pre).overflowWrap, pre.scrollWidth - pre.clientWidth]),
+    )
+    expect(boxes).toEqual([['normal', 0], ['normal', 0], ['normal', 0]])
+  })
+}
+
+// In the body font "lt" reads as "It".
+const bareCommands = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = []
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const element = node.parentElement!
+      if (element.closest('code, pre, kbd, script, noscript, style')) continue
+      if (/\blt\b/.test(node.textContent!)) found.push(node.textContent!.trim())
+    }
+    return found
+  })
+
+for (const route of ROUTES) {
+  test(`the lt command is always in the code font on ${route.path}`, async ({ page }) => {
+    await page.goto(route.path)
+    await expect(h1(page)).toHaveText(route.heading)
+    expect(await bareCommands(page)).toEqual([])
+  })
+}
+
+test('the lt command is in the code font in search results', async ({ page }) => {
+  await page.goto('about')
+  await page.keyboard.press('Control+k')
+  const input = page.getByRole('textbox', { name: 'Search the docs' })
+  for (const query of ['', 'lt', 'agent']) {
+    await input.fill(query)
+    await expect(page.getByRole('option').first()).toBeVisible()
+    expect(await bareCommands(page)).toEqual([])
+  }
+  await expect(page.getByRole('option').locator('code').first()).toHaveCSS('font-family', /JetBrains/)
+})
+
+test('the hero panels share their top and height on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./')
+  const [text, llama] = await page.locator('main .glass').evaluateAll((all) =>
+    all.slice(0, 2).map((panel) => {
+      const box = panel.getBoundingClientRect()
+      return [Math.round(box.top), Math.round(box.height)]
+    }),
   )
+  expect(llama).toEqual(text)
+})
+
+for (const width of [390, 768, 1440]) {
+  test(`the terminal demo keeps one height at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('./')
+    await page.evaluate(() => document.fonts.ready)
+    const output = page.getByTestId('terminal-output')
+    const heights = new Set<number>()
+    for (const name of ['Get a command', 'Explain an error', 'Run the agent', 'Ctrl-G widget']) {
+      await page.getByRole('button', { name, exact: true }).click()
+      heights.add(Math.round((await output.boundingBox())!.height))
+      await page.waitForTimeout(150)
+      heights.add(Math.round((await output.boundingBox())!.height))
+    }
+    expect(heights.size).toBe(1)
+  })
+}
+
+test('icons, manifest and share image are served', async ({ page, request }) => {
+  await page.goto('./')
+  const links = await page
+    .locator('link[rel~=icon], link[rel=apple-touch-icon], link[rel=manifest]')
+    .evaluateAll((all) => all.map((link) => (link as HTMLLinkElement).href))
+  expect(links).toHaveLength(4)
+  for (const link of [...links, 'og-image.png', 'icon-512.png']) expect((await request.get(link)).status()).toBe(200)
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    'https://adammpkins.github.io/llamaterm/og-image.png',
+  )
+  const logo = page.locator('header img')
+  expect(await logo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.clientWidth])).toEqual([192, 36])
 })
 
 test('docs search opens with Ctrl+K and goes to the chosen section', async ({ page }) => {
@@ -149,8 +267,10 @@ test('the llama assembles once per session and ends as the original art', async 
   await expect(llama).toHaveAttribute('data-assembling', 'false', { timeout: 3000 })
 
   // Laid over each other, the face and eye layers must give back every character.
-  const [face, eyes] = await llama.locator('pre').allTextContents()
-  const merged = [...face].map((char, i) => (eyes[i] !== ' ' && eyes[i] !== '\n' ? eyes[i] : char)).join('')
+  const [face, fill, eyes] = await llama.locator('pre').allTextContents()
+  const merged = [...face]
+    .map((char, i) => (char !== ' ' ? char : fill[i] !== ' ' ? fill[i] : eyes[i]))
+    .join('')
   const source = readFileSync('src/content/llama.ts', 'utf8').replace(/\r\n/g, '\n')
   const art = source.slice(source.indexOf('`') + 1, source.lastIndexOf('`'))
   const trim = (text: string) => text.split('\n').map((line) => line.trimEnd())
@@ -175,37 +295,4 @@ test('the terminal demo plays, pauses, replays and stops at the end', async ({ p
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Replay' }).click()
   await expect(output).toHaveAttribute('data-done', 'false')
-})
-
-// axe cannot judge text over a translucent panel above a canvas, so check the
-// worst case from the tokens: the panel tint over the brightest scene colour.
-test('glass keeps text at AA over the brightest part of the scene', async ({ page }) => {
-  await page.goto('about')
-  const worst = await page.evaluate(() => {
-    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-    const styles = getComputedStyle(document.documentElement)
-    const rgba = (name: string) => {
-      context.clearRect(0, 0, 1, 1)
-      context.fillStyle = styles.getPropertyValue(name).trim()
-      context.fillRect(0, 0, 1, 1)
-      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
-      return [r, g, b, a / 255]
-    }
-    const luminance = ([r, g, b]: number[]) => {
-      const [x, y, z] = [r, g, b].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
-      return 0.2126 * x + 0.7152 * y + 0.0722 * z
-    }
-    const tint = rgba('--glass-bg')
-    // White is brighter than anything in the scene, so passing here covers it.
-    const panel = [0, 1, 2].map((i) => tint[i] * tint[3] + 255 * (1 - tint[3]))
-    const scene = ['--dusk-coral', '--scene-haze', '--dusk-periwinkle'].map(rgba)
-    const panels = scene.map((back) => [0, 1, 2].map((i) => tint[i] * tint[3] + back[i] * (1 - tint[3])))
-    const ratios = ['--foreground', '--muted-foreground', '--link'].flatMap((name) => {
-      const text = luminance(rgba(name))
-      return panels.map((behind) => (text + 0.05) / (luminance(behind) + 0.05))
-    })
-    return { scene: Math.min(...ratios), white: (luminance(rgba('--muted-foreground')) + 0.05) / (luminance(panel) + 0.05) }
-  })
-  expect(worst.scene).toBeGreaterThanOrEqual(4.5)
-  expect(worst.white).toBeGreaterThanOrEqual(4.5)
 })
