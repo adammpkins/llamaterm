@@ -2,20 +2,23 @@
 import { Search } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui'
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { type Component, computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { search } from '@/content/docs'
 import CommandText from './CommandText.vue'
-
-const TypedLlama = defineAsyncComponent(() => import('./TypedLlama.vue'))
 
 const router = useRouter()
 const open = ref(false)
 const query = ref('')
 const trigger = ref<HTMLButtonElement>()
 const origin = ref({ '--from-x': '0px', '--from-y': '0px' })
-const results = computed(() => search(query.value))
+// ":llama:" shows a llama instead of results, once it and its font are there.
+const TypedLlama = shallowRef<Component>()
+const failed = ref(false)
+const typedLlama = computed(() => !failed.value && query.value.trim().toLowerCase() === ':llama:')
+const results = computed(() => (typedLlama.value ? [] : search(query.value)))
+const frame = ref<HTMLElement>()
 let returnTo: HTMLElement | null = null
 let navigated = false
 
@@ -41,6 +44,33 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
 watch(open, (value) => {
   if (!value) query.value = ''
+})
+
+let fetching = false
+async function fetchLlama() {
+  if (fetching) return
+  fetching = true
+  try {
+    const [{ default: component }, { loadHeavyLids }] = await Promise.all([import('./TypedLlama.vue'), import('@/lib/heavy-lids')])
+    await loadHeavyLids(':llama:')
+    TypedLlama.value = component
+  } catch {
+    failed.value = true
+  }
+}
+
+// The first ":" is hint enough to fetch it, so no other letters flash.
+watch(query, (text) => text.trimStart().startsWith(':') && fetchLlama())
+
+// The panel grows or shrinks to the llama's size; back to results it is instant.
+watch(typedLlama, async (typed) => {
+  const panel = document.querySelector<HTMLElement>('.search-dialog')
+  if (!typed || !panel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const before = panel.offsetHeight
+  await nextTick()
+  const height = frame.value!.offsetHeight
+  const from = Math.max(0, height + before - panel.offsetHeight)
+  frame.value!.animate({ height: [`${from}px`, `${height}px`] }, { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' })
 })
 
 function go(id: string) {
@@ -98,10 +128,11 @@ function restoreFocus(event: Event) {
             <span class="block truncate text-sm text-muted-foreground"><CommandText :text="result.snippet" /></span>
           </ListboxItem>
         </ListboxContent>
-        <TypedLlama v-if="query === ':llama:'" />
+        <div v-if="typedLlama" ref="frame" class="h-32 overflow-hidden sm:h-40"><component :is="TypedLlama" v-if="TypedLlama" /></div>
         <p v-else-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">
           Nothing matches “{{ query }}”.
         </p>
+        <span class="sr-only" aria-live="polite">{{ typedLlama ? 'A llama. It is not amused.' : '' }}</span>
       </ListboxRoot>
     </DialogContent>
   </Dialog>

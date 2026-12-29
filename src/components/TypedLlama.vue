@@ -1,50 +1,108 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { splitLetters } from '@/lib/heavy-lids'
 
-// The font draws ":llama:" as a small llama. It blinks once, when it is there.
-const ready = ref(false)
-onMounted(async () => {
-  await document.fonts.load("2.5rem 'Heavy Lids Dusk'", ':llama:').catch(() => [])
-  ready.value = true
-})
+// The font draws ":llama:" as the logo's llama. Its caption is woken by one soft
+// tide and dozes off from left to right; the llama has the last word: one blink.
+const caption = splitLetters('not amused')
 </script>
 
 <template>
-  <div role="status">
-    <span class="sr-only">A llama. It is not amused.</span>
-    <p class="typed-llama" :data-ready="ready" aria-hidden="true">:llama:</p>
+  <div class="unamused h-32 sm:h-40" aria-hidden="true">
+    <span class="typed-llama">:llama:</span>
+    <span class="caption"><span v-for="(letter, i) in caption" :key="i" :class="{ alt: letter.alt }" :style="{ '--i': i, '--phase': letter.phase, marginLeft: `${letter.gap}em` }">{{ letter.text }}</span></span>
   </div>
 </template>
 
 <style>
-@import '../styles/heavy-lids.css';
+@property --lids {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 100;
+}
+
+@property --tide {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --turn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 </style>
 
 <style scoped>
-.typed-llama {
-  height: 3.5rem;
-  padding: 0.25rem 0.75rem;
+.unamused {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
   font-family: 'Heavy Lids Dusk';
-  font-size: 2.5rem;
-  line-height: 3rem;
+  font-size: clamp(2.125rem, 9.4vw, 2.75rem);
+  line-height: 1;
+  white-space: pre;
+}
+
+.typed-llama {
+  font-size: 2em;
   font-variation-settings: 'LIDS' 0;
-  visibility: hidden;
+  animation:
+    arrive 420ms var(--ease-rise) backwards,
+    blink 760ms 1900ms ease-in-out;
 }
 
-.typed-llama[data-ready='true'] {
-  visibility: visible;
-  animation: typed-llama-blink 420ms 700ms ease-in-out;
+.caption > span {
+  display: inline-block;
+  font-variation-settings:
+    'FLCE' 65,
+    'LIDS' var(--lids),
+    'TIDE' calc(var(--tide) * cos(var(--phase) - var(--turn))),
+    'SWEL' calc(var(--tide) * sin(var(--phase) - var(--turn)));
+  animation:
+    arrive 420ms calc(120ms + var(--i) * 30ms) var(--ease-rise) backwards,
+    tide 1100ms calc(250ms + var(--i) * 35ms) ease-in-out,
+    doze 620ms calc(1150ms + var(--i) * 65ms) cubic-bezier(0.5, 0, 0.3, 1) backwards;
 }
 
-@keyframes typed-llama-blink {
-  35%,
+/* The second drawing of a letter. */
+.caption > .alt {
+  font-feature-settings: 'ss02';
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.14em);
+  }
+}
+
+@keyframes tide {
   50% {
+    --tide: 80;
+  }
+  to {
+    --turn: 6.283;
+  }
+}
+
+@keyframes doze {
+  from {
+    --lids: 0;
+  }
+}
+
+@keyframes blink {
+  42%,
+  54% {
     font-variation-settings: 'LIDS' 100;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typed-llama[data-ready='true'] {
+  .typed-llama,
+  .caption > span {
     animation: none;
   }
 }
