@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -169,18 +168,6 @@ test('the lt command is in the code font in search results', async ({ page }) =>
   await expect(page.getByRole('option').locator('code').first()).toHaveCSS('font-family', /JetBrains/)
 })
 
-test('the hero panels share their top and height on desktop', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('./')
-  const [text, llama] = await page.locator('main .glass').evaluateAll((all) =>
-    all.slice(0, 2).map((panel) => {
-      const box = panel.getBoundingClientRect()
-      return [Math.round(box.top), Math.round(box.height)]
-    }),
-  )
-  expect(llama).toEqual(text)
-})
-
 for (const width of [390, 768, 1440]) {
   test(`the terminal demo keeps one height at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -227,9 +214,28 @@ test('docs search opens with Ctrl+K and goes to the chosen section', async ({ pa
   await expect(page.locator('#hooks')).toBeFocused()
 })
 
+test('the search palette follows the arrow keys and toggles with Ctrl+K', async ({ page }) => {
+  await page.goto('about')
+  const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Docs' })
+  await link.focus()
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: 'Search the docs' })
+  const lit = palette.locator('[data-highlighted]')
+  await page.keyboard.press('ArrowDown')
+  const first = await lit.textContent()
+  await page.keyboard.press('ArrowDown')
+  expect(await lit.textContent()).not.toBe(first)
+  await page.keyboard.press('ArrowUp')
+  expect(await lit.textContent()).toBe(first)
+  await page.keyboard.press('Control+k')
+  await expect(palette).toBeHidden()
+  await expect(link).toBeFocused()
+})
+
 test('docs search says when nothing matches and gives focus back', async ({ page }) => {
   await page.goto('docs')
   const button = page.getByRole('button', { name: /^Search the docs/ })
+  await expect(button).toContainText('Ctrl K')
   await button.click()
   await page.getByRole('textbox', { name: 'Search the docs' }).fill('zzzz')
   await expect(page.getByRole('status').filter({ hasText: 'Nothing matches' })).toBeVisible()
@@ -237,56 +243,12 @@ test('docs search says when nothing matches and gives focus back', async ({ page
   await expect(button).toBeFocused()
 })
 
-test('reduced motion shows the finished state at once, without WebGL', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('./')
-  await expect(page.getByRole('img', { name: /ASCII art/ })).toHaveAttribute('data-assembling', 'false')
-  await expect(page.getByTestId('terminal-output')).toHaveAttribute('data-done', 'true')
-  await page.waitForTimeout(600)
-  await expect(page.getByTestId('scene')).toHaveAttribute('data-live', 'false')
-  await expect(page.locator('canvas')).toHaveCount(0)
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
-})
-
-test('the page is usable when WebGL is missing', async ({ page }) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null
-  })
-  await page.goto('./')
-  await expect(h1(page)).toBeVisible()
-  await page.waitForTimeout(800)
-  await expect(page.getByTestId('scene')).toHaveAttribute('data-live', 'false')
-  await expect(page.locator('canvas')).toHaveCount(0)
-})
-
-test('the llama assembles once per session and ends as the original art', async ({ page }) => {
-  await page.goto('./')
-  const llama = page.getByRole('img', { name: /ASCII art/ })
-  await expect(llama).toHaveAttribute('data-assembling', 'true')
-  await expect(page.getByRole('button', { name: 'Copy Windows install command' })).toBeEnabled()
-  await expect(llama).toHaveAttribute('data-assembling', 'false', { timeout: 3000 })
-
-  // Laid over each other, the face and eye layers must give back every character.
-  const [face, fill, eyes] = await llama.locator('pre').allTextContents()
-  const merged = [...face]
-    .map((char, i) => (char !== ' ' ? char : fill[i] !== ' ' ? fill[i] : eyes[i]))
-    .join('')
-  const source = readFileSync('src/content/llama.ts', 'utf8').replace(/\r\n/g, '\n')
-  const art = source.slice(source.indexOf('`') + 1, source.lastIndexOf('`'))
-  const trim = (text: string) => text.split('\n').map((line) => line.trimEnd())
-  expect(trim(merged)).toEqual(trim(art))
-  expect(eyes.replace(/\s/g, '').length).toBeGreaterThan(30)
-
-  await page.reload()
-  await expect(llama).toHaveAttribute('data-assembling', 'false')
-})
-
 test('the terminal demo plays, pauses, replays and stops at the end', async ({ page }) => {
   await page.goto('./')
   const output = page.getByTestId('terminal-output')
   await output.scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: 'Ctrl-G widget' }).click()
-  await page.getByRole('button', { name: 'Pause' }).click()
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
   const paused = await output.textContent()
   await page.waitForTimeout(700)
   expect(await output.textContent()).toBe(paused)

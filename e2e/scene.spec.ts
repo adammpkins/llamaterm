@@ -1,0 +1,358 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { layoutStage, SHEETS, waveHeight } from '../src/scene/stage'
+
+interface State {
+  time: number
+  shifts: number[]
+  periods: number[]
+  blink: number
+  turn: number
+}
+type Element = HTMLElement & { scene: { state(): State; blink(): void; step(seconds: number): void } }
+
+const scene = (page: Page) => page.getByTestId('scene')
+const state = (page: Page) => scene(page).evaluate((element) => (element as Element).scene.state())
+async function openLive(page: Page) {
+  await page.goto('./')
+  await expect(scene(page)).toHaveAttribute('data-live', 'true')
+}
+const footerShift = (page: Page) =>
+  page.locator('.footer-waves svg').evaluateAll((all) => all.map((svg) => new DOMMatrix(getComputedStyle(svg).transform).e))
+
+test('neighbouring rows of waves always move in opposite directions', async ({ page }) => {
+  await openLive(page)
+  let before = await state(page)
+  for (let i = 0; i < 4; i++) {
+    await page.waitForTimeout(700)
+    const after = await state(page)
+    const moved = after.shifts.map((shift, row) => {
+      const period = after.periods[row]
+      const distance = shift - before.shifts[row]
+      return distance - Math.round(distance / period) * period
+    })
+    expect(moved.length).toBeGreaterThanOrEqual(6)
+    for (let row = 0; row + 1 < moved.length; row++) expect(moved[row] * moved[row + 1]).toBeLessThan(0)
+    // Slow, but far enough apart that nobody takes it for one common slide.
+    const seconds = after.time - before.time
+    for (let row = 0; row + 1 < moved.length; row++) expect(Math.abs(moved[row] - moved[row + 1]) / seconds).toBeGreaterThan(45)
+    // Rear rows are slower than front ones.
+    expect(Math.abs(moved[0])).toBeLessThan(Math.abs(moved[moved.length - 1]))
+    before = after
+  }
+})
+
+for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+  test(`no crest crosses the buttons at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('./')
+    await page.evaluate(() => document.fonts.ready)
+    const hero = (await page.locator('.hero').boundingBox())!
+    const space = (await page.locator('[data-stage]').boundingBox())!
+    const layout = layoutStage(hero.width, hero.height, hero.height, space.x - hero.x + space.width / 2)
+    const buttons = await page.locator('.hero-text a', { hasText: /Get started|View on GitHub/ }).evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()))
+    expect(buttons.length).toBe(2)
+    for (const { left, right, top, bottom } of buttons) {
+      for (const sheet of SHEETS) {
+        for (let seconds = 0; seconds < 180; seconds += 0.5) {
+          for (const x of [left, (left + right) / 2, right]) {
+            const crest = hero.y + hero.height - waveHeight(sheet, layout, x - hero.x, seconds)
+            expect(crest > bottom || crest < top, `${crest} between ${top} and ${bottom} after ${seconds} s`).toBe(true)
+          }
+        }
+      }
+    }
+  })
+}
+
+test('no wave ever jumps, over more than a full period', () => {
+  const layout = layoutStage(1440, 900, 900, 1028)
+  for (const sheet of SHEETS) {
+    const around = (sheet.period * layout.scale) / Math.abs(sheet.speed)
+    const worst = Array.from({ length: Math.ceil(around * 1.1 * 60) }, (_, i) => i / 60).reduce((most, seconds) => {
+      const steps = [0, 700, 1440].map((x) =>
+        Math.abs(waveHeight(sheet, layout, x, seconds + 1 / 60) - waveHeight(sheet, layout, x, seconds)),
+      )
+      return Math.max(most, ...steps)
+    }, 0)
+    expect(worst).toBeLessThan(0.25)
+  }
+})
+
+test('pausing stops everything, is remembered, and works by keyboard', async ({ page }) => {
+  await openLive(page)
+  // The scene has faded in over the still by then.
+  await page.waitForTimeout(900)
+  const button = page.getByRole('button', { name: 'Pause motion' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(scene(page)).toHaveAttribute('data-moving', 'false')
+  // The focused button may have scrolled the page, and then the header bar fades in.
+  await page.waitForTimeout(400)
+  const [first, picture] = [await state(page), await page.screenshot()]
+  await page.waitForTimeout(600)
+  expect(await state(page)).toEqual(first)
+  expect((await page.screenshot()).equals(picture)).toBe(true)
+
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  const waves = await footerShift(page)
+  await page.waitForTimeout(400)
+  expect(await footerShift(page)).toEqual(waves)
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible()
+  await page.waitForTimeout(2200)
+  await expect(page.locator('canvas.hero-live')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Play motion' }).click()
+  await expect(scene(page)).toHaveAttribute('data-moving', 'true')
+})
+
+test('reduced motion shows a finished still, without WebGL', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./')
+  await expect(page.locator('.hero-still')).toBeVisible()
+  await expect(page.getByTestId('terminal-output')).toHaveAttribute('data-done', 'true')
+  await page.waitForTimeout(2200)
+  await expect(scene(page)).toHaveAttribute('data-live', 'false')
+  await expect(page.locator('canvas.hero-live')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /motion/ })).toHaveCount(0)
+  expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0)
+})
+
+test('the page is complete when WebGL is missing', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null // 2D as well: the sky falls back to plain night
+  })
+  await page.goto('./')
+  await page.waitForTimeout(2400)
+  await expect(scene(page)).toHaveAttribute('data-live', 'false')
+  await expect(page.locator('canvas.hero-live')).toHaveCount(0)
+  await expect(page.locator('.hero-still')).toBeVisible()
+})
+
+test('the llama blinks when clicked and turns a little towards the pointer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openLive(page)
+  await page.mouse.move(1430, 400)
+  await page.waitForTimeout(1500)
+  const right = (await state(page)).turn
+  await page.mouse.move(5, 400)
+  await page.waitForTimeout(1500)
+  const left = (await state(page)).turn
+  expect(right).toBeGreaterThan(0.01)
+  expect(left).toBeLessThan(-0.01)
+  for (const turn of [left, right]) expect(Math.abs(turn)).toBeLessThan((8 * Math.PI) / 180)
+
+  await page.mouse.click(1030, 330)
+  await expect.poll(async () => (await state(page)).blink, { intervals: [30] }).toBeGreaterThan(0.9)
+  await expect.poll(async () => (await state(page)).blink).toBe(0)
+})
+
+test('the scene stops off screen and is thrown away on leaving', async ({ page }) => {
+  await openLive(page)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForTimeout(500)
+  const still = await state(page)
+  await page.waitForTimeout(400)
+  expect((await state(page)).time).toBe(still.time)
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Docs' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Documentation')
+  await expect(page.locator('canvas.hero-live')).toHaveCount(0)
+})
+
+test('the footer waves move against each other while on screen', async ({ page }) => {
+  await page.goto('about')
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await expect(page.locator('.footer-waves')).toHaveAttribute('data-running', 'true')
+  const before = await footerShift(page)
+  await page.waitForTimeout(600)
+  const moved = (await footerShift(page)).map((x, i) => Math.sign(x - before[i]))
+  expect(moved).toEqual([-1, 1, -1])
+})
+
+for (const route of ['./', 'docs', 'about', 'no-such-page']) {
+  test(`${route}: every request stays on this host, scene included`, async ({ page }) => {
+    const foreign: string[] = []
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      if (url.protocol !== 'data:' && url.protocol !== 'blob:' && url.host !== new URL(page.url()).host && page.url() !== 'about:blank') {
+        foreign.push(request.url())
+      }
+    })
+    await page.goto(route)
+    if (route === './') await expect(scene(page)).toHaveAttribute('data-live', 'true')
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForLoadState('networkidle')
+    const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => new URL(entry.name).host))
+    expect(foreign).toEqual([])
+    expect(loaded.length).toBeGreaterThan(3)
+    expect([...new Set(loaded)]).toEqual([new URL(page.url()).host])
+  })
+
+  for (const width of [390, 1440, 1920]) {
+    test(`${route}: header, content and footer share their edges at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route)
+      const boxes = await page.evaluate(() =>
+        ['header .shell', 'main .shell', 'footer .shell'].flatMap((selector) =>
+          [...document.querySelectorAll(selector)].map((element) => {
+            const { left, right } = element.getBoundingClientRect()
+            return `${left} ${right}`
+          }),
+        ),
+      )
+      expect(new Set(boxes).size).toBe(1)
+      const left = await page.evaluate(() =>
+        ['header img', 'main h1', 'footer .ground img'].map((s) => document.querySelector(s)!.getBoundingClientRect().left),
+      )
+      // On wide screens the docs keep their contents list on the edge.
+      if (route !== 'docs' || width < 1024) expect(new Set(left).size).toBe(1)
+    })
+  }
+
+  test(`${route}: the header is bare at the top and a full-width bar once scrolled`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 420 })
+    await page.goto(route)
+    const header = page.locator('.site-header')
+    const bar = () =>
+      header.evaluate((element) => {
+        const style = getComputedStyle(element, '::before')
+        const { left, width, height } = element.getBoundingClientRect()
+        return { opacity: style.opacity, radius: style.borderRadius, sides: style.borderLeftWidth, left, width, height, viewport: document.documentElement.clientWidth }
+      })
+    const top = await bar()
+    expect(top.opacity).toBe('0')
+    await page.evaluate(() => scrollTo(0, 200))
+    await expect.poll(async () => (await bar()).opacity).toBe('1')
+    const scrolled = await bar()
+    expect(scrolled).toMatchObject({ radius: '0px', sides: '0px', left: 0, width: scrolled.viewport, height: top.height })
+  })
+}
+
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`the install command is on the first screen at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('./')
+    await page.evaluate(() => document.fonts.ready)
+    const box = (await page.locator('pre.command').first().boundingBox())!
+    expect(box.y + box.height).toBeLessThan(height)
+  })
+}
+
+test('the demo shows a finished example before it plays', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByTestId('terminal-output')).toHaveAttribute('data-done', 'true')
+  await expect(page.getByTestId('terminal-output')).toContainText('Command not executed.')
+})
+
+test('the ASCII llama is gone', async ({ page }) => {
+  for (const route of ['./', 'about']) {
+    await page.goto(route)
+    await expect(page.getByRole('img', { name: /ASCII/ })).toHaveCount(0)
+    expect(await page.locator('body').textContent()).not.toContain('%%%%')
+  }
+})
+
+test('headings use the one real weight of the display font, and nothing moves when it arrives', async ({ page }) => {
+  await page.goto('./')
+  await page.evaluate(() => document.fonts.ready)
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveCSS('font-weight', '400')
+  expect(await page.evaluate(() => document.fonts.check('40px Woolhem'))).toBe(true)
+  const real = await heading.boundingBox()
+  await page.addStyleTag({ content: ":root { --font-display: 'Woolhem Fallback' !important }" })
+  // Only where the stand-in, Georgia, is installed.
+  test.skip(!(await page.evaluate(() => document.fonts.load('40px "Woolhem Fallback"').then((all) => all.length > 0, () => false))))
+  expect(await heading.boundingBox()).toEqual(real)
+})
+
+test('the live scene passes the accessibility scan', async ({ page }) => {
+  await openLive(page)
+  expect((await new AxeBuilder({ page }).exclude('pre').disableRules('color-contrast').analyze()).violations).toEqual([])
+})
+
+test('every heading is made of characters the heading font has', async ({ page }) => {
+  // What the file covers: ASCII, Latin-1 and common punctuation.
+  const covered = /^[\u0020-\u007e\u00a0-\u00ff\u2013\u2014\u2018-\u201a\u201c-\u201e\u2022\u2026\u2122]*$/
+  for (const route of ['./', 'docs', 'about', 'no-such-page']) {
+    await page.goto(route)
+    const headings = await page.locator('h1, h2, h3, .wordmark').allTextContents()
+    expect(headings.length).toBeGreaterThan(1)
+    for (const heading of headings) expect(heading.trim()).toMatch(covered)
+  }
+})
+
+const lidsRequests = (page: Page) => {
+  const seen: string[] = []
+  page.on('request', (request) => /HeavyLids/i.test(request.url()) && seen.push(request.url()))
+  return seen
+}
+const lids = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((element) => Number(/"LIDS" ([\d.]+)/.exec(getComputedStyle(element).fontVariationSettings)![1]))
+
+test('the home page never asks for Heavy Lids', async ({ page }) => {
+  const seen = lidsRequests(page)
+  await openLive(page)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await page.waitForLoadState('networkidle')
+  // Not even with the search open.
+  await page.keyboard.press('Control+k')
+  await page.getByRole('textbox', { name: 'Search the docs' }).fill('llama')
+  await page.waitForTimeout(400)
+  expect(seen).toEqual([])
+})
+
+test('the missing page falls asleep and shows the way home', async ({ page }) => {
+  const seen = lidsRequests(page)
+  await page.goto('no-such-page')
+  await expect(page.locator('.asleep')).toHaveText('404')
+  await expect.poll(() => lids(page, '.asleep')).toBeLessThan(80)
+  await expect.poll(() => lids(page, '.asleep'), { timeout: 8000 }).toBe(100)
+  expect(seen.length).toBe(1)
+  await page.getByRole('main').getByRole('link', { name: 'Go home' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('AI assistant')
+})
+
+test('with reduced motion the missing page is asleep from the start', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('no-such-page')
+  expect(await lids(page, '.asleep')).toBe(100)
+  expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0)
+})
+
+test(':llama: typed in the search shows a llama that blinks once, and nothing else changes', async ({ page }) => {
+  const seen = lidsRequests(page)
+  await page.goto('./')
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('textbox', { name: 'Search the docs' })
+  await box.fill(':llama')
+  await expect(page.locator('.typed-llama')).toHaveCount(0)
+  expect(seen).toEqual([])
+
+  await box.press(':')
+  const llama = page.locator('.typed-llama')
+  await expect(llama).toBeVisible()
+  await expect(llama).toHaveAttribute('aria-hidden', 'true')
+  expect(seen.length).toBe(1)
+  await expect.poll(() => lids(page, '.typed-llama'), { intervals: [30] }).toBeGreaterThan(60)
+  await expect.poll(() => lids(page, '.typed-llama')).toBe(0)
+  await expect(page.getByRole('status')).toContainText('A llama. It is not amused.')
+  await expect(page.getByRole('dialog')).not.toContainText('Nothing matches')
+  await page.keyboard.press('ArrowDown')
+  await expect(box).toBeFocused()
+
+  await box.fill('undo')
+  await expect(llama).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('[role=option][data-highlighted]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('the pause switch works with the mouse', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openLive(page)
+  await page.waitForTimeout(2000)
+  await page.getByRole('button', { name: 'Pause motion' }).click()
+  await expect(scene(page)).toHaveAttribute('data-moving', 'false')
+})

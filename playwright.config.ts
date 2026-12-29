@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = Number(process.env.E2E_PORT ?? 4317)
+const OUT = '.e2e-dist'
 
 export default defineConfig({
   testDir: './e2e',
@@ -11,11 +12,13 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}/llamaterm/`,
     trace: 'retain-on-failure',
+    // The real GPU where there is one; elsewhere WebGL is drawn in software.
+    launchOptions: { args: process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : [] },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Tests run against the production build, never a server left over from before.
+  // Tests run against their own production build: dist/ may be on show somewhere.
   webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort --bypass-lock`,
+    command: `npx vue-tsc -b && npx vite build --outDir ${OUT} --emptyOutDir && npx vite preview --outDir ${OUT} --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}/llamaterm/`,
     reuseExistingServer: false,
     timeout: 120_000,

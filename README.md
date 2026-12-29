@@ -23,11 +23,18 @@ npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to
 | What | File |
 |---|---|
 | Every colour, blur, radius, border, shadow, font and motion value | `src/styles/tokens.css` |
-| The three.js scene | `src/scene/scene.ts` (the CSS fallback shapes are in `src/components/SceneBackground.vue`) |
+| The heading font, Woolhem | `src/styles/heading-font.css`, the only place that names it; file and licence in `src/assets/fonts/` |
+| Heavy Lids, for the 404 page and `:llama:` in the search | `src/styles/heavy-lids.css`; fetched only when one of them shows |
+| Waves, sky and layout of the hero, as numbers | `src/scene/stage.ts` (the live scene and the still both read them) |
+| The three.js scene | `src/scene/scene.ts`, `shaders.ts` and `llama-geometry.ts`; `src/components/HeroScene.vue` loads it |
+| Its still, for no WebGL and reduced motion | `src/components/HeroStill.vue` |
+| The llama's outline | `src/scene/llama-outline.ts`, traced from the logo by `scripts/trace-llama.py` |
 | The logo | `src/components/Logo.vue` |
 | Docs text | `src/content/docs.md` |
 | Demo scripts | `src/content/scenarios.ts` |
 | Install commands | `src/content/install.ts` |
-| The ASCII llama | `src/content/llama.ts` (kept character for character) |
+
+Nothing is loaded from another host: fonts, scripts and pictures come from npm or this repo through the build, and a
+test fails on any foreign request.
 
 Pushing to `main` deploys. Pull requests are built but not deployed.

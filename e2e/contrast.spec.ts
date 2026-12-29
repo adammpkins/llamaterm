@@ -4,8 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 // hide the text, photograph what is behind it, and check the worst pixel.
 const HIDE =
   '*, *::before, *::after { color: transparent !important; -webkit-text-fill-color: transparent !important;' +
-  ' text-shadow: none !important; caret-color: transparent !important; transition: none !important }' +
-  ' .llama { visibility: hidden !important }'
+  ' text-shadow: none !important; text-decoration-color: transparent !important; caret-color: transparent !important; transition: none !important }'
 
 interface Line {
   text: string
@@ -22,7 +21,7 @@ function visibleLines(page: Page) {
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const element = node.parentElement!
       const text = node.textContent!.trim()
-      if (!text || element.closest('.llama, .sr-only, script, noscript, style')) continue
+      if (!text || element.closest('.sr-only, script, noscript, style')) continue
       const style = getComputedStyle(element)
       if (style.visibility === 'hidden') continue
       const size = parseFloat(style.fontSize)
@@ -92,39 +91,54 @@ function ratios(page: Page, png: string, lines: Line[]) {
   )
 }
 
-for (const route of ['./', 'docs', 'about']) {
-  for (const width of [390, 1440]) {
+/** Checks what is on screen now; returns the lines that are hard to read. */
+async function measure(page: Page, where: string, totals: { lowest: number; count: number }) {
+  const lines = await visibleLines(page)
+  const hide = await page.addStyleTag({ content: HIDE })
+  const png = (await page.screenshot()).toString('base64')
+  await hide.evaluate((node) => (node as Element).remove())
+  const failures: string[] = []
+  ;(await ratios(page, png, lines)).forEach((ratio, i) => {
+    totals.count++
+    totals.lowest = Math.min(totals.lowest, ratio)
+    if (ratio < (lines[i].large ? 3 : 4.5)) failures.push(`${ratio.toFixed(2)} "${lines[i].text}" ${where}`)
+  })
+  return failures
+}
+
+for (const route of ['./', 'docs', 'about', 'no-such-page']) {
+  for (const width of [390, 768, 1440]) {
     test(`rendered text contrast on ${route} at ${width}px`, async ({ page }) => {
       test.setTimeout(240_000)
-      const height = width < 700 ? 780 : 900
-      await page.setViewportSize({ width, height })
+      await page.setViewportSize({ width, height: width < 700 ? 780 : 900 })
       await page.goto(route)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-      await expect(page.getByTestId('scene')).toHaveAttribute('data-live', 'true')
+      const totals = { lowest: 21, count: 0 }
+      const failures: string[] = []
+
+      if (route === './') {
+        const scene = page.getByTestId('scene')
+        await expect(scene).toHaveAttribute('data-live', 'true')
+        // Two minutes of waves, so that every crest passes behind the text.
+        for (let i = 0; i < 24; i++) {
+          await scene.evaluate((element) => {
+            const { scene } = element as unknown as { scene: { step(seconds: number): void } }
+            scene.step(5.1)
+          })
+          await page.waitForTimeout(60)
+          failures.push(...(await measure(page, `with the waves at ${i}`, totals)))
+        }
+      }
 
       const full = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
-      // The sky is fixed, so small steps carry every line across the horizon.
-      // The docs page repeats the same panel for thousands of pixels.
-      const end = route === 'docs' ? Math.min(full, 2400) : full
-      const failures: string[] = []
-      let lowest = 21
-      let measured = 0
-      for (let y = 0; ; y += 110) {
-        await page.evaluate((top) => scrollTo(0, top), Math.min(y, end))
+      // The docs repeat the same look for thousands of pixels, down to the footer.
+      const stops = [...Array(Math.ceil(full / 110) + 1).keys()].map((i) => Math.min(i * 110, full))
+      for (const y of route === 'docs' ? stops.filter((y) => y < 1600 || y > full - 700) : stops) {
+        await page.evaluate((top) => scrollTo(0, top), y)
         await page.waitForTimeout(40)
-        const lines = await visibleLines(page)
-        const hide = await page.addStyleTag({ content: HIDE })
-        const png = (await page.screenshot()).toString('base64')
-        await hide.evaluate((node) => (node as Element).remove())
-        const found = await ratios(page, png, lines)
-        found.forEach((ratio, i) => {
-          measured++
-          lowest = Math.min(lowest, ratio)
-          if (ratio < (lines[i].large ? 3 : 4.5)) failures.push(`${ratio.toFixed(2)} "${lines[i].text}" at scroll ${y}`)
-        })
-        if (y >= end) break
+        failures.push(...(await measure(page, `at scroll ${y}`, totals)))
       }
-      console.log(`contrast ${route} ${width}px: lowest ${lowest.toFixed(2)} over ${measured} measurements`)
+      console.log(`contrast ${route} ${width}px: lowest ${totals.lowest.toFixed(2)} over ${totals.count} measurements`)
       expect([...new Set(failures)].slice(0, 25)).toEqual([])
     })
   }
