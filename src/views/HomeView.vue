@@ -3,6 +3,7 @@ import { BookOpen, Bot, Layers, Plug, Terminal, Undo2 } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import AsciiLlama from '@/components/AsciiLlama.vue'
 import CodeBlock from '@/components/CodeBlock.vue'
+import CommandText from '@/components/CommandText.vue'
 import GlassSurface from '@/components/GlassSurface.vue'
 import InstallTabs from '@/components/InstallTabs.vue'
 import TerminalDemo from '@/components/TerminalDemo.vue'
@@ -57,7 +58,7 @@ const features = [
 
 <template>
   <div class="space-y-10 sm:space-y-16">
-    <div class="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <GlassSurface as="section" blur class="min-w-0 p-5 sm:p-8">
         <h1 class="text-3xl leading-tight sm:text-5xl">AI assistant in your terminal</h1>
         <p class="mt-4 text-base text-muted-foreground sm:text-lg">
@@ -66,32 +67,32 @@ const features = [
         </p>
         <InstallTabs class="mt-6" />
         <div class="mt-5 flex flex-wrap gap-3">
-          <Button as-child size="lg">
+          <Button as-child size="lg" class="font-semibold">
             <RouterLink to="/docs#getting-started">Get started</RouterLink>
           </Button>
-          <Button as-child size="lg" variant="secondary">
+          <Button as-child size="lg" variant="secondary" class="font-semibold">
             <a :href="REPO">View on GitHub</a>
           </Button>
         </div>
       </GlassSurface>
 
-      <GlassSurface class="min-w-0 p-3 sm:p-6">
+      <GlassSurface blur class="flex min-w-0 items-center p-3 sm:p-6">
         <AsciiLlama />
       </GlassSurface>
     </div>
 
     <section aria-labelledby="demo-title">
-      <h2 id="demo-title" class="glass mb-4 w-fit px-5 py-2 text-2xl sm:text-3xl">See it work</h2>
+      <h2 id="demo-title" class="sky-heading mb-4 text-2xl sm:text-3xl">See it work</h2>
       <TerminalDemo />
     </section>
 
     <section aria-labelledby="features-title">
-      <h2 id="features-title" class="glass mb-4 w-fit px-5 py-2 text-2xl sm:text-3xl">What it does</h2>
+      <h2 id="features-title" class="sky-heading mb-4 text-2xl sm:text-3xl">What it does</h2>
       <ul class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <GlassSurface v-for="feature in features" :key="feature.title" v-reveal as="li" class="flex min-w-0 flex-col p-5">
+        <GlassSurface v-for="feature in features" :key="feature.title" v-reveal as="li" blur class="flex min-w-0 flex-col p-5">
           <component :is="feature.icon" class="size-6 text-link" aria-hidden="true" />
-          <h3 class="mt-3 text-xl">{{ feature.title }}</h3>
-          <p class="mt-2 flex-1 leading-7 text-muted-foreground">{{ feature.text }}</p>
+          <h3 class="mt-3 text-xl"><CommandText :text="feature.title" /></h3>
+          <p class="mt-2 flex-1 leading-7 text-muted-foreground"><CommandText :text="feature.text" /></p>
           <CodeBlock wrap :code="feature.code" lang="bash" :label="`${feature.title} example`" />
           <RouterLink :to="feature.to" class="link self-start text-sm">
             Read the docs<span class="sr-only">: {{ feature.title }}</span>
@@ -100,7 +101,7 @@ const features = [
       </ul>
     </section>
 
-    <GlassSurface v-reveal as="section" class="p-6 text-center sm:p-10">
+    <GlassSurface v-reveal as="section" blur class="p-6 text-center sm:p-10">
       <h2 class="text-2xl sm:text-3xl">Try it with a local model</h2>
       <p class="mx-auto mt-3 max-w-xl text-muted-foreground">
         Start Ollama, install <code>lt</code> and ask your first question.

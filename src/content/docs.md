@@ -2,7 +2,34 @@
 
 Download a ready-made `lt` binary for Windows, macOS or Linux from the [v2.1.0 release](https://github.com/adammpkins/llama-terminal-completion/releases/tag/v2.1.0), unpack it and put `lt` on your `PATH`. Builds are published for 64-bit Intel/AMD and ARM.
 
-Or build it yourself (needs Go):
+On Windows, in PowerShell (for ARM64, replace `amd64` with `arm64`):
+
+```powershell
+$r = "https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.1.0"
+Invoke-WebRequest "$r/llama-terminal-completion_2.1.0_windows_amd64.zip" -OutFile lt.zip
+Expand-Archive lt.zip -DestinationPath lt
+.\lt\lt.exe version
+```
+
+On macOS (for an Intel Mac, replace `arm64` with `amd64`):
+
+```bash
+r=https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.1.0
+curl -fsSL "$r/llama-terminal-completion_2.1.0_darwin_arm64.tar.gz" | tar -xzf - lt
+./lt version
+```
+
+On Linux (for ARM64, replace `amd64` with `arm64`):
+
+```bash
+r=https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.1.0
+curl -fsSL "$r/llama-terminal-completion_2.1.0_linux_amd64.tar.gz" | tar -xzf - lt
+./lt version
+```
+
+### Build from source
+
+Building needs Go, git and make.
 
 ```bash
 # Quick install (requires Go)

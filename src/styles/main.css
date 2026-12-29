@@ -45,6 +45,8 @@
   }
 
   body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     min-height: 100dvh;
     color: var(--foreground);
     font-family: var(--font-body);
@@ -68,6 +70,13 @@
     font-variant-ligatures: none;
   }
 
+  :not(pre) > code {
+    background: var(--muted);
+    border-radius: var(--radius-sm);
+    padding: 0.05em 0.3em;
+    font-size: 0.9em;
+  }
+
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -83,15 +92,34 @@
      that only a few panels opt into, and never one inside another. */
   .glass {
     position: relative;
-    background: var(--glass-bg);
+    background: var(--glass-bg-reading);
     border: var(--glass-border-width) solid var(--glass-border);
     border-radius: var(--glass-radius);
     box-shadow: var(--glass-shadow);
   }
 
   .glass-blur {
+    background: var(--glass-bg);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+
+  /* Keeps a bare heading readable over any part of the sky without a box
+     around it, which would look like a button. */
+  .sky-heading {
+    position: relative;
+    width: fit-content;
+    text-shadow: 0 1px 10px var(--heading-scrim);
+  }
+
+  .sky-heading::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem -1.75rem;
+    z-index: -1;
+    background: var(--heading-scrim);
+    border-radius: 50%;
+    filter: blur(14px);
   }
 
   /* A ring the width of the border, through which a light follows the pointer. */
@@ -143,13 +171,6 @@
     padding-left: 1.25rem;
   }
 
-  .prose-lt :not(pre) > code {
-    background: var(--muted);
-    border-radius: var(--radius-sm);
-    padding: 0.1em 0.35em;
-    font-size: 0.875em;
-  }
-
   .prose-lt .table-wrap {
     overflow-x: auto;
   }
@@ -170,13 +191,15 @@
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
+  .glass,
+  .glass-blur {
     background: var(--glass-bg-solid);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .glass,
+  .glass-blur {
     background: var(--glass-bg-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

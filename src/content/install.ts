@@ -1,27 +1,49 @@
-// Commands verified against the v2.1.0 release assets and README.
+// Asset names verified against the v2.1.0 release.
 export const RELEASES = 'https://github.com/adammpkins/llama-terminal-completion/releases/tag/v2.1.0'
 const DOWNLOAD = 'https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.1.0'
-const SCRIPT = 'curl -sSL https://raw.githubusercontent.com/adammpkins/llama-terminal-completion/main/install.sh | bash'
+const ASSET = 'llama-terminal-completion_2.1.0'
 
 export type Os = 'windows' | 'macos' | 'linux'
 
-export const installs: { os: Os; label: string; command: string; note: string }[] = [
+export interface Install {
+  os: Os
+  label: string
+  arches: { id: string; label: string; command: string }[]
+  note: string
+}
+
+const windows = (arch: string) =>
+  `$r = "${DOWNLOAD}"\nInvoke-WebRequest "$r/${ASSET}_windows_${arch}.zip" -OutFile lt.zip\nExpand-Archive lt.zip -DestinationPath lt\n.\\lt\\lt.exe version`
+
+const unix = (system: string, arch: string) =>
+  `r=${DOWNLOAD}\ncurl -fsSL "$r/${ASSET}_${system}_${arch}.tar.gz" | tar -xzf - lt\n./lt version`
+
+export const installs: Install[] = [
   {
     os: 'windows',
     label: 'Windows',
-    command: `Invoke-WebRequest ${DOWNLOAD}/llama-terminal-completion_2.1.0_windows_amd64.zip -OutFile lt.zip\nExpand-Archive lt.zip -DestinationPath lt\n.\\lt\\lt.exe version`,
-    note: 'PowerShell, 64-bit Intel or AMD. Then put the lt folder on your PATH.',
+    arches: [
+      { id: 'amd64', label: 'Intel or AMD', command: windows('amd64') },
+      { id: 'arm64', label: 'ARM64', command: windows('arm64') },
+    ],
+    note: 'Run in PowerShell, then put the lt folder on your PATH.',
   },
   {
     os: 'macos',
     label: 'macOS',
-    command: SCRIPT,
-    note: 'Builds from source, so it needs Go, git and make. Or download the binary for your Mac.',
+    arches: [
+      { id: 'arm64', label: 'Apple silicon', command: unix('darwin', 'arm64') },
+      { id: 'amd64', label: 'Intel', command: unix('darwin', 'amd64') },
+    ],
+    note: 'Then move lt to a folder on your PATH.',
   },
   {
     os: 'linux',
     label: 'Linux',
-    command: SCRIPT,
-    note: 'Builds from source, so it needs Go, git and make. Or download the binary for your machine.',
+    arches: [
+      { id: 'amd64', label: 'Intel or AMD', command: unix('linux', 'amd64') },
+      { id: 'arm64', label: 'ARM64', command: unix('linux', 'arm64') },
+    ],
+    note: 'Then move lt to a folder on your PATH.',
   },
 ]

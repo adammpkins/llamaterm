@@ -12,14 +12,13 @@
 :root {
   color-scheme: dark;
 
-  /* The logo, periwinkle to coral */
-  --dusk-plum: #31214c;
-  --dusk-periwinkle: #adb1fd;
-  --dusk-lavender: #b58bfb;
-  --dusk-violet: #c176f8;
-  --dusk-orchid: #da6ecb;
-  --dusk-pink: #e570b5;
-  --dusk-coral: #ee72a2;
+  /* The logo, sky to horizon */
+  --dusk-plum: #2e1136;
+  --dusk-periwinkle: #9573fd;
+  --dusk-violet: #b273f8;
+  --dusk-orchid: #de76df;
+  --dusk-pink: #f67acb;
+  --dusk-coral: #fe80bd;
 
   /* Fonts */
   --font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
@@ -34,14 +33,17 @@
   --page-background: linear-gradient(
     180deg,
     #150e27 0%,
-    #24173f 24%,
-    var(--dusk-plum) 36%,
-    #6a5aa8 49%,
-    var(--dusk-lavender) 56%,
-    var(--dusk-orchid) 63%,
-    var(--dusk-coral) 70%,
-    #f59a94 100%
+    #231338 22%,
+    var(--dusk-plum) 32%,
+    var(--dusk-periwinkle) 48%,
+    var(--dusk-violet) 55%,
+    var(--dusk-orchid) 62%,
+    var(--dusk-pink) 67%,
+    var(--dusk-coral) 72%,
+    var(--dusk-coral) 100%
   );
+  /* Feathered shade behind a heading that sits straight on the sky. */
+  --heading-scrim: rgb(29 14 45 / 0.86);
 
   /* shadcn-vue theme */
   --card: #241840;
@@ -53,25 +55,27 @@
   --secondary: #3a2a59;
   --secondary-foreground: #f7f2ff;
   --muted: #33244f;
-  --muted-foreground: #d5cbea;
+  --muted-foreground: #eae3fa;
   --accent: #45326b;
   --accent-foreground: #ffffff;
   --destructive: #ff9fb2;
   --border: rgb(226 208 255 / 0.2);
   --input: #7a69a6;
   --ring: #ffc4da;
-  --link: #d3c2ff;
+  --link: #e4d9ff;
   --radius: 0.75rem;
 
-  /* Smoked glass. The tint keeps text at AA even over the coral horizon. */
-  --glass-bg: rgb(29 19 49 / 0.8);
+  /* Smoked glass. Blurred panels let the dusk through; the long docs page,
+     which has no blur, is tinted more. Both keep text at AA over coral. */
+  --glass-bg: rgb(29 19 49 / 0.58);
+  --glass-bg-reading: rgb(29 19 49 / 0.74);
   --glass-bg-solid: #21163a;
-  --glass-border: rgb(255 231 250 / 0.17);
+  --glass-border: rgb(255 231 250 / 0.26);
   --glass-border-width: 1px;
   --glass-highlight: rgb(255 214 236 / 0.95);
-  --glass-blur: 16px;
+  --glass-blur: 18px;
   --glass-saturate: 1.35;
-  --glass-shadow: 0 18px 44px rgb(12 5 26 / 0.45), inset 0 1px 0 rgb(255 240 255 / 0.09);
+  --glass-shadow: 0 18px 44px rgb(12 5 26 / 0.45), inset 0 1px 0 rgb(255 240 255 / 0.2);
   --glass-radius: 1.375rem;
   --overlay: rgb(14 8 28 / 0.68);
 
@@ -84,21 +88,22 @@
   --terminal-warning: #ffd08a;
   --terminal-success: #a8e6b8;
 
-  /* ASCII llama, sunset from top to bottom */
-  --llama-1: var(--dusk-periwinkle);
-  --llama-2: var(--dusk-lavender);
-  --llama-3: var(--dusk-violet);
-  --llama-4: var(--dusk-orchid);
-  --llama-5: var(--dusk-pink);
-  --llama-6: var(--dusk-coral);
-  --llama-glow: rgb(238 114 162 / 0.3);
+  /* ASCII llama, sunset from top to bottom, lifted to carry over glass. The
+     light characters that fill the face are held back so the features read. */
+  --llama-1: color-mix(in oklab, var(--dusk-periwinkle) 55%, white);
+  --llama-2: color-mix(in oklab, var(--dusk-violet) 60%, white);
+  --llama-3: color-mix(in oklab, var(--dusk-orchid) 65%, white);
+  --llama-4: color-mix(in oklab, var(--dusk-pink) 68%, white);
+  --llama-5: color-mix(in oklab, var(--dusk-coral) 70%, white);
+  --llama-fill-opacity: 0.45;
+  --llama-glow: rgb(254 128 189 / 0.22);
 
   /* Scene: far to near dunes, then haze. */
-  --scene-ridge-1: #9a4f8f;
-  --scene-ridge-2: #6a3a7a;
-  --scene-ridge-3: #43285c;
-  --scene-ridge-4: #221638;
-  --scene-haze: #ffb0c4;
+  --scene-ridge-1: #a2529a;
+  --scene-ridge-2: #713582;
+  --scene-ridge-3: #4a2163;
+  --scene-ridge-4: #2e1136;
+  --scene-haze: #ffb0d8;
 
   /* Motion: slow and quiet; answers to the visitor stay quick. */
   --duration-fast: 140ms;

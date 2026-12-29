@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { search } from '@/content/docs'
+import CommandText from './CommandText.vue'
 
 const router = useRouter()
 const open = ref(false)
@@ -91,8 +92,8 @@ function restoreFocus(event: Event) {
             class="cursor-pointer rounded-md px-3 py-2 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
             @select.prevent="go(result.id)"
           >
-            <span class="block font-medium">{{ result.title }}</span>
-            <span class="block truncate text-sm text-muted-foreground">{{ result.snippet }}</span>
+            <span class="block font-medium"><CommandText :text="result.title" /></span>
+            <span class="block truncate text-sm text-muted-foreground"><CommandText :text="result.snippet" /></span>
           </ListboxItem>
         </ListboxContent>
         <p v-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">

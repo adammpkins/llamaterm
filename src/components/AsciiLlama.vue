@@ -26,7 +26,10 @@ function layer(pick: (char: string, x: number, y: number) => string) {
 }
 
 const isEye = (x: number, y: number) => eyeCells.has(`${x},${y}`)
-const face = layer((char, x, y) => (isEye(x, y) ? ' ' : char))
+// The light characters fill the face; dimming them lets the dense ones draw it.
+const isFill = (char: string) => ':-=.'.includes(char)
+const face = layer((char, x, y) => (isEye(x, y) || isFill(char) ? ' ' : char))
+const fill = layer((char, x, y) => (!isEye(x, y) && isFill(char) ? char : ' '))
 const eyes = layer((char, x, y) => (isEye(x, y) ? char : ' '))
 const lids = layer((_, x, y) => (isEye(x, y) ? (y === 4 ? '-' : ':') : ' '))
 
@@ -104,6 +107,7 @@ const showPieces = computed(() => assembling.value && !reducedMotion.value)
       </template>
       <template v-else>
         <pre>{{ face }}</pre>
+        <pre class="fill">{{ fill }}</pre>
         <pre :style="{ opacity: blinking ? 0 : 1 }" data-testid="llama-eyes">{{ eyes }}</pre>
         <pre :style="{ opacity: blinking ? 1 : 0 }">{{ lids }}</pre>
       </template>
@@ -132,16 +136,13 @@ pre {
   font-size: min(0.875rem, calc(98cqw / (var(--columns) * 0.6)));
   line-height: 1.15;
   color: transparent;
-  background: linear-gradient(
-    var(--llama-1),
-    var(--llama-2),
-    var(--llama-3),
-    var(--llama-4),
-    var(--llama-5),
-    var(--llama-6)
-  );
+  background: linear-gradient(var(--llama-1), var(--llama-2), var(--llama-3), var(--llama-4), var(--llama-5));
   -webkit-background-clip: text;
   background-clip: text;
+}
+
+.fill {
+  opacity: var(--llama-fill-opacity);
 }
 
 .piece {

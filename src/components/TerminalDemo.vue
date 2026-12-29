@@ -21,6 +21,8 @@ const length = (step: Step) => (step.kind === 'print' ? 1 : step.text.length)
 const total = (scenario: Scenario) => scenario.steps.reduce((sum, step) => sum + length(step), 0)
 
 function frame(scenario: Scenario, ticks: number): Segment[] {
+  // Before anything is typed, show the waiting prompt instead of an empty box.
+  if (ticks === 0) return [{ text: lead(scenario.steps[0]), tone: 'prompt' }]
   const lines: Segment[] = []
   let left = ticks
   for (const step of scenario.steps) {
@@ -31,6 +33,9 @@ function frame(scenario: Scenario, ticks: number): Segment[] {
     lines.push({ text: `${text}\n`, tone: toneOf(step) })
     left -= shown
   }
+  // A closing newline would add an empty row under the last line.
+  const last = lines[lines.length - 1]
+  last.text = last.text.replace(/\n$/, '')
   return lines
 }
 
@@ -104,7 +109,7 @@ onMounted(() => {
       seen = true
       restart()
     },
-    { threshold: 0.5 },
+    { threshold: 0.25 },
   )
   observer.observe(root.value!)
 })

@@ -7,7 +7,7 @@ import { REPO } from '@/content/site'
 
 <template>
   <div class="mx-auto max-w-3xl space-y-4">
-    <GlassSurface as="section" class="prose-lt p-5 sm:p-8">
+    <GlassSurface as="section" blur class="prose-lt p-5 sm:p-8">
       <h1 class="text-3xl sm:text-4xl">About LlamaTerm</h1>
       <p>
         LlamaTerm is an AI assistant for the terminal. Its command is <code>lt</code>: ask a question, pipe in an error,
@@ -22,7 +22,7 @@ import { REPO } from '@/content/site'
 
       <h2 class="mt-8 text-2xl">Careful by design</h2>
       <p>
-        <code>lt cmd</code> and the agent ask before they run a command, unless you skip that with <code>--yes</code>
+        <code>lt cmd</code> and the agent ask before they run a command, unless you skip that with <code class="whitespace-nowrap">--yes</code>
         or use <code>lt quick</code>. Dangerous commands are flagged, agent changes can be rolled back with
         <code>lt undo</code>, and every tool call is recorded in an audit log.
       </p>
@@ -35,7 +35,7 @@ import { REPO } from '@/content/site'
       </p>
     </GlassSurface>
 
-    <GlassSurface as="figure" class="p-4 sm:p-6">
+    <GlassSurface as="figure" blur class="p-4 sm:p-6">
       <AsciiLlama />
       <figcaption class="mt-3 text-center text-sm text-muted-foreground">
         The llama from an early version of LlamaTerm, kept character for character.
