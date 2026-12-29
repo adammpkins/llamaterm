@@ -1,0 +1,12 @@
+{
+  "name": "LlamaTerm",
+  "short_name": "LlamaTerm",
+  "start_url": "/llamaterm/",
+  "display": "browser",
+  "background_color": "#150e27",
+  "theme_color": "#2e1136",
+  "icons": [
+    { "src": "/llamaterm/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/llamaterm/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
