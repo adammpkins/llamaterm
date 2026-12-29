@@ -67,8 +67,18 @@ const features = [
             Ask questions, write shell commands and run agent tasks with <code>lt</code>, against any OpenAI-compatible
             API. It works out of the box with Ollama on your own machine.
           </p>
-          <InstallTabs class="mt-5" />
-          <div class="mt-5 flex flex-wrap gap-3">
+          <!-- Shown once: on phones before the llama and the install block, else after
+               it. So the order on screen is also the one of the keyboard and of readers. -->
+          <div class="hero-buttons mt-5 flex flex-wrap gap-3">
+            <Button as-child size="lg" class="font-semibold">
+              <RouterLink to="/docs#getting-started">Get started</RouterLink>
+            </Button>
+            <Button as-child size="lg" variant="secondary" class="font-semibold">
+              <a :href="REPO">View on GitHub</a>
+            </Button>
+          </div>
+          <InstallTabs class="hero-install mt-5" />
+          <div class="hero-buttons-after mt-5 flex flex-wrap gap-3">
             <Button as-child size="lg" class="font-semibold">
               <RouterLink to="/docs#getting-started">Get started</RouterLink>
             </Button>
@@ -171,6 +181,55 @@ const features = [
 .hero-text {
   pointer-events: auto;
   min-width: 0;
+}
+
+.hero .hero-buttons {
+  display: none;
+}
+
+/* Phones: text, buttons, the llama, and the install block under the waves. The
+   scene fills the rows down to the llama's. */
+@media (width < 48rem) {
+  .hero {
+    display: grid;
+    grid-template: repeat(5, auto) / minmax(0, 1fr);
+  }
+
+  .hero-content,
+  .hero-text {
+    display: contents;
+  }
+
+  .hero-scene {
+    grid-area: 1 / 1 / 5 / 2;
+  }
+
+  .hero h1,
+  .hero-lead,
+  .hero .hero-buttons,
+  .hero-install {
+    margin-inline: var(--gutter);
+  }
+
+  .hero h1 {
+    padding-top: calc(var(--header-height) + 1rem);
+  }
+
+  .hero .hero-buttons {
+    display: flex;
+  }
+
+  .hero .hero-buttons-after {
+    display: none;
+  }
+
+  .hero-space {
+    grid-row: 4;
+  }
+
+  .hero-install {
+    grid-row: 5;
+  }
 }
 
 /* Below the text the llama gets its own part of the stage. */

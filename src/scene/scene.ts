@@ -38,6 +38,7 @@ import {
   LLAMA_AFTER,
   PLUM,
   RIM,
+  ripple,
   SHEETS,
   travel,
   type Rgb,
@@ -356,11 +357,11 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
 
     shared.ripples.value.forEach((value, i) => {
       const ring = rings[i]
-      if (!ring) return void value.set(0, 0, 0, 90)
-      ring.age += seconds
-      value.set(ring.x, ring.age * 330 * layout.scale, 22 * layout.scale * smooth(ring.age / 0.25) * Math.exp(-ring.age * 0.9), 95 * layout.scale)
+      if (ring) ring.age += seconds
+      const now = ring && ripple(ring.x, ring.age, layout.scale)
+      value.set(now?.x ?? 0, now?.radius ?? 0, now?.height ?? 0, now?.width ?? 90)
     })
-    while (rings.length && rings[0].age > 5) rings.shift()
+    while (rings.length && !ripple(0, rings[0].age, 1)) rings.shift()
   }
 
   function draw() {
@@ -446,8 +447,8 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
       if (!inside || py < 0 || py > CUTOUT.height) return false
       handle.blink()
       flick = { age: 0, side: px < 0 ? -1 : 1 }
-      if (rings.length > 1) rings.shift()
-      rings.push({ x: spot.x, age: 0 })
+      // Quick clicks don't pile up, and none cuts off a swell that is still going.
+      if (rings.length < shared.ripples.value.length && !rings.some((ring) => ring.age < 1)) rings.push({ x: spot.x, age: 0 })
       return true
     },
     blink() {
@@ -474,6 +475,7 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
       blink: face.blink.value,
       turn: llama.rotation.y,
       quality,
+      ripples: shared.ripples.value.map(({ x, y, z, w }) => ({ x, radius: y, height: z, width: w })),
     }),
     dispose() {
       strips[0].geometry.dispose()

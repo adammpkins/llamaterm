@@ -135,6 +135,24 @@ export function waveHeight(sheet: Sheet, layout: StageLayout, x: number, seconds
   )
 }
 
+/** The swell a click sends out from the llama, at scale 1: low, long and soft. */
+const RIPPLE = { height: 11, width: 220, speed: 330, rise: 0.7, seconds: 4 }
+export interface Ripple { x: number; radius: number; height: number; width: number }
+
+/** The swell at an age in seconds; undefined once it has died away. */
+export function ripple(x: number, age: number, scale: number): Ripple | undefined {
+  if (age >= RIPPLE.seconds) return
+  const height = RIPPLE.height * smooth(0, RIPPLE.rise, age) * (1 - age / RIPPLE.seconds) ** 2
+  return { x, radius: age * RIPPLE.speed * scale, height: height * scale, width: RIPPLE.width * scale }
+}
+
+/** What swells add to a sheet at depth z; must match lift() in shaders.ts. */
+export function rippleLift(ripples: Ripple[], x: number, z: number) {
+  const packet = (d: number) => Math.exp(-d * d) * Math.cos(1.6 * d)
+  const rise = ripples.reduce((sum, r) => sum + r.height * (packet((x - r.x - r.radius) / r.width) + packet((x - r.x + r.radius) / r.width)), 0)
+  return rise * (0.55 + (z + 660) / 1100)
+}
+
 /** 1 in the dusk light, falling to 0 away from it. */
 export const lightAt = (layout: StageLayout, x: number) => Math.exp(-(((x - layout.glow.x) / layout.glow.spread) ** 2))
 

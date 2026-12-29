@@ -6,7 +6,7 @@ import type { SceneHandle } from '@/scene/scene'
 import { css, layoutStage, NIGHT, type StageLayout } from '@/scene/stage'
 import HeroStill from './HeroStill.vue'
 
-// Fills the nearest positioned parent. The element with data-stage in it says
+// Fills the space its parent gives it. The element with data-stage beside it says
 // where the llama stands: beside the text, or in the space below it.
 const INTRO_MS = 1500
 /** A frame this slow, on average over a second, costs one step of quality. */
@@ -35,7 +35,7 @@ const mountedAt = performance.now()
 const hero = () => root.value!.parentElement!
 
 function measure() {
-  const box = hero().getBoundingClientRect()
+  const box = root.value!.getBoundingClientRect()
   const space = hero().querySelector('[data-stage]')!.getBoundingClientRect()
   const beside = getComputedStyle(root.value!).getPropertyValue('--stage-beside').trim() === '1'
   const width = Math.round(box.width)
@@ -115,26 +115,26 @@ function stop() {
 
 function point(event: PointerEvent) {
   if (event.pointerType !== 'mouse' || !scene || !onScreen) return
-  const box = hero().getBoundingClientRect()
+  const box = root.value!.getBoundingClientRect()
   scene.point({ x: event.clientX - box.left, y: event.clientY - box.top })
 }
 const leave = () => scene?.point(null)
 
 function press(event: MouseEvent) {
   if (!scene || !moving.value || (event.target as Element).closest('a, button, pre, [role=tab]')) return
-  const box = hero().getBoundingClientRect()
+  const box = root.value!.getBoundingClientRect()
   scene.poke(event.clientX - box.left, event.clientY - box.top)
 }
 
 function scroll() {
-  const box = hero().getBoundingClientRect()
+  const box = root.value!.getBoundingClientRect()
   scene?.scroll(Math.min(1, Math.max(0, -box.top / box.height)))
 }
 
 onMounted(() => {
   measure()
   sizes = new ResizeObserver(measure)
-  sizes.observe(hero())
+  sizes.observe(root.value!)
   visibility = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting
     run()

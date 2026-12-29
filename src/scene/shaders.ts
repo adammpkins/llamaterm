@@ -18,12 +18,15 @@ const COMMON = `
 
   struct Wave { vec4 shape; vec3 place; }; // amplitude, frequency, phases; middle height, shift, z
 
+  float packet(float d) { return exp(-d * d) * cos(1.6 * d); }
+  // The ripples must match rippleLift() in stage.ts.
   float lift(float x, float z) {
     float near = 0.55 + (z + 660.0) / 1100.0;
     float rise = swell.y * exp(-pow((x - swell.x) / swell.z, 2.0));
     for (int i = 0; i < 2; i++) {
-      float d = (abs(x - ripples[i].x) - ripples[i].y) / ripples[i].w;
-      rise += ripples[i].z * exp(-d * d) * cos(d * 2.4);
+      // One to each side; where they part they add up without a crease.
+      vec4 r = ripples[i];
+      rise += r.z * (packet((x - r.x - r.y) / r.w) + packet((x - r.x + r.y) / r.w));
     }
     return rise * near;
   }
