@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
     :data-live="live"
   >
     <svg class="scene-fallback absolute inset-x-0 bottom-0 h-[42%] w-full" viewBox="0 0 100 42" preserveAspectRatio="none" :class="{ 'opacity-0': live }">
-      <path fill="var(--scene-ridge-1)" d="M0 10 C18 3 30 14 48 11 S82 2 100 9 V42 H0Z" />
+      <path fill="var(--scene-ridge-1)" d="M0 13 C18 7 30 17 48 14 S82 6 100 12 V42 H0Z" />
       <path fill="var(--scene-ridge-2)" d="M0 17 C15 22 34 9 55 17 S86 22 100 15 V42 H0Z" />
       <path fill="var(--scene-ridge-3)" d="M0 28 C22 18 38 31 60 27 S88 20 100 27 V42 H0Z" />
       <path fill="var(--scene-ridge-4)" d="M0 34 C20 39 42 30 64 36 S90 38 100 33 V42 H0Z" />

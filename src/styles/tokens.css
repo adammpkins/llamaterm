@@ -1,87 +1,109 @@
 /*
+ * Dusk Glass: a desert evening behind frosted glass.
+ *
  * The one place the look is defined. A style change edits this file and
  * src/scene/scene.ts; components only ever refer to these variables.
- * Values here are neutral placeholders.
+ * The violet to pink run and the plum are measured from the logo.
  */
+@import '@fontsource-variable/nunito';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
 :root {
   color-scheme: dark;
 
+  /* The logo, periwinkle to coral */
+  --dusk-plum: #31214c;
+  --dusk-periwinkle: #adb1fd;
+  --dusk-lavender: #b58bfb;
+  --dusk-violet: #c176f8;
+  --dusk-orchid: #da6ecb;
+  --dusk-pink: #e570b5;
+  --dusk-coral: #ee72a2;
+
   /* Fonts */
   --font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
-  --heading-weight: 700;
-  --heading-tracking: -0.01em;
+  --heading-weight: 800;
+  --heading-tracking: -0.005em;
 
-  /* Page */
-  --background: #111214;
-  --foreground: #f2f3f5;
-  --page-background: #111214;
+  /* Page: the sky. The horizon sits where the far dune starts. */
+  --background: #171029;
+  --foreground: #f7f2ff;
+  --page-background: linear-gradient(
+    180deg,
+    #150e27 0%,
+    #24173f 24%,
+    var(--dusk-plum) 36%,
+    #6a5aa8 49%,
+    var(--dusk-lavender) 56%,
+    var(--dusk-orchid) 63%,
+    var(--dusk-coral) 70%,
+    #f59a94 100%
+  );
 
   /* shadcn-vue theme */
-  --card: #1a1c20;
-  --card-foreground: #f2f3f5;
-  --popover: #1a1c20;
-  --popover-foreground: #f2f3f5;
-  --primary: #e6e8eb;
-  --primary-foreground: #111214;
-  --secondary: #2a2d33;
-  --secondary-foreground: #f2f3f5;
-  --muted: #24262b;
-  --muted-foreground: #bcc0c8;
-  --accent: #2e3138;
+  --card: #241840;
+  --card-foreground: #f7f2ff;
+  --popover: #241840;
+  --popover-foreground: #f7f2ff;
+  --primary: #cfc4ff;
+  --primary-foreground: #1d1233;
+  --secondary: #3a2a59;
+  --secondary-foreground: #f7f2ff;
+  --muted: #33244f;
+  --muted-foreground: #d5cbea;
+  --accent: #45326b;
   --accent-foreground: #ffffff;
-  --destructive: #ff8a8a;
-  --border: #3a3e46;
-  --input: #454a53;
-  --ring: #9cc2ff;
-  --link: #a9c8ff;
-  --radius: 0.625rem;
+  --destructive: #ff9fb2;
+  --border: rgb(226 208 255 / 0.2);
+  --input: #7a69a6;
+  --ring: #ffc4da;
+  --link: #d3c2ff;
+  --radius: 0.75rem;
 
-  /* Glass. --glass-bg must keep text at AA over the brightest scene colour. */
-  --glass-bg: rgb(26 28 32 / 0.86);
-  --glass-bg-solid: #1a1c20;
-  --glass-border: rgb(255 255 255 / 0.12);
+  /* Smoked glass. The tint keeps text at AA even over the coral horizon. */
+  --glass-bg: rgb(29 19 49 / 0.8);
+  --glass-bg-solid: #21163a;
+  --glass-border: rgb(255 231 250 / 0.17);
   --glass-border-width: 1px;
-  --glass-highlight: rgb(255 255 255 / 0.55);
-  --glass-blur: 12px;
-  --glass-saturate: 1;
-  --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-  --glass-radius: 1rem;
-  --overlay: rgb(0 0 0 / 0.6);
+  --glass-highlight: rgb(255 214 236 / 0.95);
+  --glass-blur: 16px;
+  --glass-saturate: 1.35;
+  --glass-shadow: 0 18px 44px rgb(12 5 26 / 0.45), inset 0 1px 0 rgb(255 240 255 / 0.09);
+  --glass-radius: 1.375rem;
+  --overlay: rgb(14 8 28 / 0.68);
 
   /* Terminal and code */
-  --terminal-bg: #0c0d0f;
-  --terminal-fg: #e6e8eb;
-  --terminal-muted: #a2a7b0;
-  --terminal-prompt: #9cc2ff;
-  --terminal-tool: #8fd8e0;
-  --terminal-warning: #ffd479;
-  --terminal-success: #9be29b;
+  --terminal-bg: #130c24;
+  --terminal-fg: #f1ebff;
+  --terminal-muted: #b4a9d0;
+  --terminal-prompt: #ff9cc0;
+  --terminal-tool: #adb1fd;
+  --terminal-warning: #ffd08a;
+  --terminal-success: #a8e6b8;
 
-  /* ASCII llama, top to bottom */
-  --llama-1: #d8dbe0;
-  --llama-2: #cdd1d8;
-  --llama-3: #c2c7cf;
-  --llama-4: #b7bcc6;
-  --llama-5: #adb3be;
-  --llama-6: #a3a9b5;
-  --llama-glow: rgb(255 255 255 / 0.1);
+  /* ASCII llama, sunset from top to bottom */
+  --llama-1: var(--dusk-periwinkle);
+  --llama-2: var(--dusk-lavender);
+  --llama-3: var(--dusk-violet);
+  --llama-4: var(--dusk-orchid);
+  --llama-5: var(--dusk-pink);
+  --llama-6: var(--dusk-coral);
+  --llama-glow: rgb(238 114 162 / 0.3);
 
-  /* Scene: far to near ridges, then haze. */
-  --scene-ridge-1: #3a3d44;
-  --scene-ridge-2: #2c2f35;
-  --scene-ridge-3: #212328;
-  --scene-ridge-4: #181a1d;
-  --scene-haze: #6b707a;
+  /* Scene: far to near dunes, then haze. */
+  --scene-ridge-1: #9a4f8f;
+  --scene-ridge-2: #6a3a7a;
+  --scene-ridge-3: #43285c;
+  --scene-ridge-4: #221638;
+  --scene-haze: #ffb0c4;
 
-  /* Motion */
-  --duration-fast: 150ms;
+  /* Motion: slow and quiet; answers to the visitor stay quick. */
+  --duration-fast: 140ms;
   --duration-base: 200ms;
-  --duration-reveal: 320ms;
+  --duration-reveal: 360ms;
   --duration-assemble: 1500ms;
   --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

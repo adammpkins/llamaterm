@@ -75,7 +75,9 @@ const features = [
         </div>
       </GlassSurface>
 
-      <AsciiLlama class="min-w-0" />
+      <GlassSurface class="min-w-0 p-3 sm:p-6">
+        <AsciiLlama />
+      </GlassSurface>
     </div>
 
     <section aria-labelledby="demo-title">
