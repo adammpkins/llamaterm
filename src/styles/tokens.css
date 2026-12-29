@@ -1,0 +1,87 @@
+/*
+ * The one place the look is defined. A style change edits this file and
+ * src/scene/scene.ts; components only ever refer to these variables.
+ * Values here are neutral placeholders.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  color-scheme: dark;
+
+  /* Fonts */
+  --font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+  --heading-weight: 700;
+  --heading-tracking: -0.01em;
+
+  /* Page */
+  --background: #111214;
+  --foreground: #f2f3f5;
+  --page-background: #111214;
+
+  /* shadcn-vue theme */
+  --card: #1a1c20;
+  --card-foreground: #f2f3f5;
+  --popover: #1a1c20;
+  --popover-foreground: #f2f3f5;
+  --primary: #e6e8eb;
+  --primary-foreground: #111214;
+  --secondary: #2a2d33;
+  --secondary-foreground: #f2f3f5;
+  --muted: #24262b;
+  --muted-foreground: #bcc0c8;
+  --accent: #2e3138;
+  --accent-foreground: #ffffff;
+  --destructive: #ff8a8a;
+  --border: #3a3e46;
+  --input: #454a53;
+  --ring: #9cc2ff;
+  --link: #a9c8ff;
+  --radius: 0.625rem;
+
+  /* Glass. --glass-bg must keep text at AA over the brightest scene colour. */
+  --glass-bg: rgb(26 28 32 / 0.86);
+  --glass-bg-solid: #1a1c20;
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-border-width: 1px;
+  --glass-highlight: rgb(255 255 255 / 0.55);
+  --glass-blur: 12px;
+  --glass-saturate: 1;
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  --glass-radius: 1rem;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  /* Terminal and code */
+  --terminal-bg: #0c0d0f;
+  --terminal-fg: #e6e8eb;
+  --terminal-muted: #a2a7b0;
+  --terminal-prompt: #9cc2ff;
+  --terminal-tool: #8fd8e0;
+  --terminal-warning: #ffd479;
+  --terminal-success: #9be29b;
+
+  /* ASCII llama, top to bottom */
+  --llama-1: #d8dbe0;
+  --llama-2: #cdd1d8;
+  --llama-3: #c2c7cf;
+  --llama-4: #b7bcc6;
+  --llama-5: #adb3be;
+  --llama-6: #a3a9b5;
+  --llama-glow: rgb(255 255 255 / 0.1);
+
+  /* Scene: far to near ridges, then haze. */
+  --scene-ridge-1: #3a3d44;
+  --scene-ridge-2: #2c2f35;
+  --scene-ridge-3: #212328;
+  --scene-ridge-4: #181a1d;
+  --scene-haze: #6b707a;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-reveal: 320ms;
+  --duration-assemble: 1500ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

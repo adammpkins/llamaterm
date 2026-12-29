@@ -1,0 +1,104 @@
+<script setup lang="ts">
+import { Search } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
+import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { search } from '@/content/docs'
+
+const router = useRouter()
+const open = ref(false)
+const query = ref('')
+const trigger = ref<HTMLButtonElement>()
+const origin = ref({ '--from-x': '0px', '--from-y': '0px' })
+const results = computed(() => search(query.value))
+let returnTo: HTMLElement | null = null
+let navigated = false
+
+const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
+
+function show() {
+  const box = trigger.value!.getBoundingClientRect()
+  origin.value = {
+    '--from-x': `${box.left + box.width / 2 - window.innerWidth / 2}px`,
+    '--from-y': `${box.top + box.height / 2 - window.innerHeight / 2}px`,
+  }
+  returnTo = document.activeElement as HTMLElement | null
+  navigated = false
+  open.value = true
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return
+  event.preventDefault()
+  if (open.value) open.value = false
+  else show()
+})
+
+watch(open, (value) => {
+  if (!value) query.value = ''
+})
+
+function go(id: string) {
+  navigated = true
+  open.value = false
+  router.push({ path: '/docs', hash: `#${id}` })
+}
+
+function restoreFocus(event: Event) {
+  event.preventDefault()
+  // After picking a result the docs page moves focus to the heading instead.
+  if (!navigated) returnTo?.focus()
+}
+</script>
+
+<template>
+  <button
+    ref="trigger"
+    type="button"
+    class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md border border-border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+    aria-label="Search the docs"
+    aria-keyshortcuts="Control+K Meta+K"
+    @click="show"
+  >
+    <Search class="size-4" aria-hidden="true" />
+    <kbd class="hidden text-xs lg:inline" aria-hidden="true">{{ shortcut }}</kbd>
+  </button>
+
+  <Dialog v-model:open="open">
+    <DialogContent
+      class="search-dialog top-[12vh] translate-y-0 gap-3 p-3 sm:max-w-xl"
+      :style="origin"
+      :show-close-button="false"
+      @close-auto-focus="restoreFocus"
+    >
+      <DialogTitle class="sr-only">Search the docs</DialogTitle>
+      <DialogDescription class="sr-only">Type to filter, use the arrow keys and press Enter.</DialogDescription>
+      <ListboxRoot highlight-on-hover class="min-w-0">
+        <ListboxFilter
+          v-model="query"
+          auto-focus
+          aria-label="Search the docs"
+          placeholder="Search the docs"
+          class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-base"
+        />
+        <ListboxContent class="mt-2 max-h-[55dvh] overflow-y-auto" aria-label="Results">
+          <ListboxItem
+            v-for="result in results"
+            :key="result.id"
+            :value="result.id"
+            class="cursor-pointer rounded-md px-3 py-2 data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+            @select.prevent="go(result.id)"
+          >
+            <span class="block font-medium">{{ result.title }}</span>
+            <span class="block truncate text-sm text-muted-foreground">{{ result.snippet }}</span>
+          </ListboxItem>
+        </ListboxContent>
+        <p v-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">
+          Nothing matches “{{ query }}”.
+        </p>
+      </ListboxRoot>
+    </DialogContent>
+  </Dialog>
+</template>

@@ -1,86 +1,44 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import AsciiLlama from '@/components/AsciiLlama.vue'
+import GlassSurface from '@/components/GlassSurface.vue'
+import { REPO } from '@/content/site'
+</script>
+
 <template>
-  <div class="about-container">
-    <h1 id="what-is-llamaterm">What is LlamaTerm?</h1>
-    <p class="intro">
-      Ever wish you could look up Linux commands or ask questions and receive responses from the terminal? You probably
-      need a paid service, an API key with paid usage, or at least an internet connection, right?
-    </p>
-    <p class="highlight"><strong>Not with LlamaTerm.</strong></p>
-    <p>
-      We run a Large Language Model (think ChatGPT) locally, on your personal machine, and generate responses from there.
-      No cloud required. No API fees. Just you and your AI assistant.
-    </p>
-    
-    <div class="features">
-      <div class="feature">
-        <h3>🔒 Private & Local</h3>
-        <p>All processing happens on your machine. Your data never leaves your computer.</p>
-      </div>
-      <div class="feature">
-        <h3>💰 No API Fees</h3>
-        <p>Use models from Ollama, LM Studio, or llama.cpp without paying per-token fees.</p>
-      </div>
-      <div class="feature">
-        <h3>🌐 Works Offline</h3>
-        <p>Once set up, LlamaTerm works without an internet connection.</p>
-      </div>
-      <div class="feature">
-        <h3>🔌 Flexible</h3>
-        <p>Works with any OpenAI-compatible API—local or cloud-based.</p>
-      </div>
-    </div>
+  <div class="mx-auto max-w-3xl space-y-4">
+    <GlassSurface as="section" class="prose-lt p-5 sm:p-8">
+      <h1 class="text-3xl sm:text-4xl">About LlamaTerm</h1>
+      <p>
+        LlamaTerm is an AI assistant for the terminal. Its command is <code>lt</code>: ask a question, pipe in an error,
+        get a shell command, or hand a task to an agent that can work with your files.
+      </p>
+
+      <h2 class="mt-8 text-2xl">Where your prompts go</h2>
+      <p>
+        By default <code>lt</code> talks to Ollama on your own machine, with no API key. Point it at a hosted provider
+        and your prompts go to that provider. The agent's web search and URL fetch tools go online too.
+      </p>
+
+      <h2 class="mt-8 text-2xl">Careful by design</h2>
+      <p>
+        Commands are confirmed before they run, dangerous ones are flagged, agent changes can be rolled back with
+        <code>lt undo</code>, and every tool call is recorded in an audit log.
+      </p>
+
+      <h2 class="mt-8 text-2xl">Open source</h2>
+      <p>
+        LlamaTerm is written in Go and released under the MIT License. The
+        <a :href="REPO">source is on GitHub</a>, and the <RouterLink to="/docs">documentation</RouterLink> covers the
+        commands.
+      </p>
+    </GlassSurface>
+
+    <GlassSurface as="figure" class="p-4 sm:p-6">
+      <AsciiLlama />
+      <figcaption class="mt-3 text-center text-sm text-muted-foreground">
+        The llama from an early version of LlamaTerm, kept character for character.
+      </figcaption>
+    </GlassSurface>
   </div>
 </template>
-
-<style scoped>
-.about-container {
-  padding: 0;
-}
-
-h1, h2, h3 {
-  font-family: "Patua";
-}
-
-h1 {
-  margin-top: 30px;
-  font-size: 32px;
-  color: #757cd4;
-}
-
-.intro {
-  font-size: 1.1em;
-  line-height: 1.6;
-}
-
-.highlight {
-  font-size: 1.3em;
-  color: #757cd4;
-  margin: 20px 0;
-}
-
-.features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
-  margin-top: 30px;
-}
-
-.feature {
-  background: rgba(117, 124, 212, 0.1);
-  border-radius: 10px;
-  padding: 20px;
-  border: 1px solid rgba(117, 124, 212, 0.2);
-}
-
-.feature h3 {
-  font-size: 18px;
-  color: #757cd4;
-  margin-bottom: 10px;
-}
-
-.feature p {
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0;
-}
-</style>
