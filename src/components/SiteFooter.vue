@@ -19,7 +19,7 @@ const home = computed(() => route.matched.length > 0 && route.path === '/')
       <div class="shell flex flex-col gap-10 pt-8 pb-8 sm:flex-row sm:justify-between">
         <div>
           <div class="brand"><Logo size="72px" /><Wordmark /></div>
-          <p class="mt-4 text-sm text-muted-foreground">An open source assistant for your terminal.</p>
+          <p class="mt-4 text-sm text-muted-foreground">An open source assistant for your terminal, since 2023.</p>
           <p class="mt-1 text-sm text-muted-foreground">Version {{ VERSION }}, MIT License.</p>
           <MotionSwitch class="footer-link mt-1 text-sm" />
         </div>

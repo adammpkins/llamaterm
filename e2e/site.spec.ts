@@ -238,6 +238,7 @@ test('the version is the same wherever the site says it', async ({ page }) => {
   await page.goto('docs')
   await expect(page.getByText('For LlamaTerm 2.2.0.')).toBeVisible()
   await expect(page.getByText('Version 2.2.0, MIT License.')).toBeVisible()
+  await expect(page.getByRole('contentinfo').getByText('since 2023')).toBeVisible()
   await expect(page.locator('article')).not.toContainText('{{')
 })
 

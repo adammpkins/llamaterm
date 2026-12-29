@@ -16,6 +16,12 @@ import { REPO } from '@/content/site'
           several models and keeps the best answer.
         </p>
 
+        <h2 class="mt-12">In your terminal since August 2023</h2>
+        <p>
+          That's before Claude Code and before the Codex CLI. The first version was a Python script around llama.cpp that
+          answered questions and wrote Linux commands, all on your own machine. The llama doesn't like to bring it up.
+        </p>
+
         <h2 class="mt-12">Where your prompts go</h2>
         <p>
           By default <code>lt</code> talks to Ollama on your own machine, with no API key. Point it at a hosted provider
