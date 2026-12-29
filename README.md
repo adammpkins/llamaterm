@@ -24,13 +24,15 @@ npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to
 |---|---|
 | Every colour, blur, radius, border, shadow, font and motion value | `src/styles/tokens.css` |
 | The heading font, Woolhem | `src/styles/heading-font.css`, the only place that names it; file and licence in `src/assets/fonts/` |
-| Heavy Lids, for the 404 page, `:llama:` in the search and the last word of the home page | `src/styles/heavy-lids.css` and `src/lib/heavy-lids.ts`; fetched only when one of them is near |
-| The last word (text, tide, waking) | `src/components/Finale.vue`; its width is `--finale-em` in `src/styles/tokens.css` |
+| Heavy Lids, for the 404 page, `:llama:` in the search and the last word of the home page | outlines in `src/assets/lids/`, taken from the font once by `scripts/extract-lids.py` and drawn by `src/lib/lids.ts` and `src/components/LidsWord.vue`; the font itself is not loaded |
+| The footer's water, on every page | `src/scene/water.ts` (rows, speeds, shapes), `src/scene/water-paint.ts` (drawing), `src/components/FooterWaves.vue` |
+| The last word (floating, tide, waking) | `src/scene/finale.ts`; its size is `--finale-size` in `src/styles/tokens.css`, its text is in `scripts/extract-lids.py` |
+| The pause switch: in the footer, and in the hero for the keyboard | `src/components/MotionSwitch.vue`; the setting is in `src/composables/useMotion.ts` |
 | Waves, sky and layout of the hero, as numbers | `src/scene/stage.ts` (the live scene and the still both read them) |
 | The three.js scene | `src/scene/scene.ts`, `shaders.ts` and `llama-geometry.ts`; `src/components/HeroScene.vue` loads it |
 | Its still, for no WebGL and reduced motion | `src/components/HeroStill.vue` |
 | The llama's outline | `src/scene/llama-outline.ts`, traced from the logo by `scripts/trace-llama.py` |
-| The logo | `src/components/Logo.vue` |
+| The logo | `src/components/Logo.vue`; its sizes are `--mark-*` in `src/styles/tokens.css`, its files come from `scripts/export-mark.py` |
 | Docs text | `src/content/docs.md` |
 | Demo scripts | `src/content/scenarios.ts` |
 | Install commands | `src/content/install.ts` |

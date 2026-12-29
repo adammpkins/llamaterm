@@ -1,10 +1,12 @@
 import { useLocalStorage } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useReducedMotion } from './useReducedMotion'
 
 const paused = useLocalStorage('lt-motion-paused', false)
+// Style sheets and reveals stop for it too.
+watchEffect(() => document.documentElement.toggleAttribute('data-motion-paused', paused.value))
 
-/** Whether ambient motion (the hero scene and the footer waves) may run. */
+/** Whether things may move on their own. Answers to a press or a pointer always do. */
 export function useMotion() {
   const reduced = useReducedMotion()
   return { paused, reduced, moving: computed(() => !paused.value && !reduced.value) }

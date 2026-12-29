@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Pause, Play, RotateCcw } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useReducedMotion } from '@/composables/useReducedMotion'
+import { useMotion } from '@/composables/useMotion'
 import { scenarios, type Scenario, type Step } from '@/content/scenarios'
 import GlassSurface from './GlassSurface.vue'
 
@@ -41,7 +41,7 @@ function frame(scenario: Scenario, ticks: number): Segment[] {
   return lines
 }
 
-const reducedMotion = useReducedMotion()
+const { moving, reduced: reducedMotion } = useMotion()
 const active = ref(scenarios[0].id)
 const scenario = computed(() => scenarios.find((item) => item.id === active.value)!)
 // Until it plays, the first example stands there finished.
@@ -79,8 +79,9 @@ function schedule() {
   }, delay())
 }
 
-function restart() {
-  if (reducedMotion.value) {
+/** Its own Play button works even while the site's motion is paused. */
+function restart(asked = false) {
+  if (reducedMotion.value || !(asked || moving.value)) {
     ticks.value = total(scenario.value)
     playing.value = false
     return
@@ -91,7 +92,7 @@ function restart() {
 }
 
 function toggle() {
-  if (done.value) return restart()
+  if (done.value) return restart(true)
   playing.value = !playing.value
   schedule()
 }
@@ -109,7 +110,7 @@ onMounted(() => {
       window.clearTimeout(wait)
       if (seen || !entry.isIntersecting) return
       wait = window.setTimeout(() => {
-        if (seen) return
+        if (seen || !moving.value) return
         seen = true
         restart()
       }, READ_MS)
@@ -119,8 +120,8 @@ onMounted(() => {
   observer.observe(root.value!)
 })
 
-watch(reducedMotion, (reduced) => {
-  if (reduced) restart()
+watch(moving, (moves) => {
+  if (!moves) restart()
 })
 
 onBeforeUnmount(() => {
@@ -149,7 +150,7 @@ onBeforeUnmount(() => {
             <Pause v-if="playing" class="size-4" aria-hidden="true" />
             <Play v-else class="size-4" aria-hidden="true" />
           </button>
-          <button type="button" class="control" aria-label="Replay" @click="restart">
+          <button type="button" class="control" aria-label="Replay" @click="restart(true)">
             <RotateCcw class="size-4" aria-hidden="true" />
           </button>
         </div>

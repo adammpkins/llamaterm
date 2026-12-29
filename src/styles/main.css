@@ -250,3 +250,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* The mark with the product's name. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--mark, var(--mark-header)) * 0.23);
+  width: fit-content;
+  border-radius: var(--radius-md);
+}

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { layoutStage, type Ripple, ripple, rippleLift, SHEETS, waveHeight } from '../src/scene/stage'
+import { WATER } from '../src/scene/water'
 
 interface State {
   time: number
@@ -18,8 +19,9 @@ async function openLive(page: Page) {
   await page.goto('./')
   await expect(scene(page)).toHaveAttribute('data-live', 'true')
 }
-const footerShift = (page: Page) =>
-  page.locator('.footer-waves svg').evaluateAll((all) => all.map((svg) => new DOMMatrix(getComputedStyle(svg).transform).e))
+type Waves = HTMLElement & { water: { seconds: number; finale?: { lids: number; y: number; tilt: number }[] } }
+const water = (page: Page) => page.locator('.footer-waves').evaluate((element) => structuredClone({ seconds: (element as Waves).water.seconds, finale: (element as Waves).water.finale }))
+const footerSwitch = (page: Page, name: string) => page.getByRole('contentinfo').getByRole('button', { name })
 
 test('neighbouring rows of waves always move in opposite directions', async ({ page }) => {
   await openLive(page)
@@ -96,15 +98,16 @@ test('pausing stops everything, is remembered, and works by keyboard', async ({ 
   expect((await page.screenshot()).equals(picture)).toBe(true)
 
   await page.locator('footer').scrollIntoViewIfNeeded()
-  const waves = await footerShift(page)
+  await expect.poll(async () => (await finaleLids(page)).length).toBe(10)
+  const waves = await water(page)
   await page.waitForTimeout(400)
-  expect(await footerShift(page)).toEqual(waves)
+  expect(await water(page)).toEqual(waves)
 
   await page.reload()
-  await expect(scene(page).getByRole('button', { name: 'Play motion' })).toBeVisible()
+  await expect(footerSwitch(page, 'Play motion')).toBeVisible()
   await page.waitForTimeout(2200)
   await expect(page.locator('canvas.hero-live')).toHaveCount(0)
-  await scene(page).getByRole('button', { name: 'Play motion' }).click()
+  await scene(page).getByRole('button', { name: 'Play motion' }).press('Enter')
   await expect(scene(page)).toHaveAttribute('data-moving', 'true')
 })
 
@@ -165,10 +168,12 @@ test('the footer waves move against each other while on screen', async ({ page }
   await page.goto('about')
   await page.locator('footer').scrollIntoViewIfNeeded()
   await expect(page.locator('.footer-waves')).toHaveAttribute('data-running', 'true')
-  const before = await footerShift(page)
+  const picture = () => page.locator('.footer-waves').screenshot()
+  const [before, first] = [await water(page), await picture()]
   await page.waitForTimeout(600)
-  const moved = (await footerShift(page)).map((x, i) => Math.sign(x - before[i]))
-  expect(moved).toEqual([-1, 1, -1])
+  expect((await water(page)).seconds - before.seconds).toBeGreaterThan(0.4)
+  expect((await picture()).equals(first)).toBe(false)
+  expect(WATER.map((row) => Math.sign(row.waves[0].speed))).toEqual([-1, 1, -1])
 })
 
 for (const route of ['./', 'docs', 'about', 'no-such-page']) {
@@ -332,21 +337,21 @@ test('every heading is made of characters the heading font has', async ({ page }
   }
 })
 
-const lidsRequests = (page: Page) => {
+/** The treats' chunks: their outlines must not load before they are near. */
+const treatRequests = (page: Page) => {
   const seen: string[] = []
-  page.on('request', (request) => /HeavyLids/i.test(request.url()) && seen.push(request.url()))
+  page.on('request', (request) => /finale|TypedLlama|HeavyLids/i.test(request.url()) && request.url().endsWith('.js') && seen.push(request.url()))
   return seen
 }
-const lids = (page: Page, selector: string) =>
-  page.locator(selector).evaluate((element) => Number(/"LIDS" ([\d.]+)/.exec(getComputedStyle(element).fontVariationSettings)![1]))
+const lids = (page: Page, selector: string, letter = 0) =>
+  page.locator(`${selector} canvas`).evaluate((canvas, letter) => (canvas as HTMLElement & { lids(): number[] }).lids()[letter], letter)
 
-const finaleLids = (page: Page) =>
-  page.locator('.finale > span').evaluateAll((all) => all.map((element) => Number(/"LIDS" ([\d.]+)/.exec(getComputedStyle(element).fontVariationSettings)?.[1])))
+const finaleLids = async (page: Page) => ((await water(page)).finale ?? []).map((letter) => letter.lids)
 const toTheEnd = (page: Page) => page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
 
-test('the home page asks for Heavy Lids only near its end, and nothing moves when it comes', async ({ page }) => {
+test('the home page asks for its last word only near its end, and nothing moves when it comes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  const seen = lidsRequests(page)
+  const seen = treatRequests(page)
   await openLive(page)
   // Not even with the search open.
   await page.keyboard.press('Control+k')
@@ -360,29 +365,16 @@ test('the home page asks for Heavy Lids only near its end, and nothing moves whe
 
   const height = await page.evaluate(() => document.documentElement.scrollHeight)
   await toTheEnd(page)
-  await expect(page.locator('.finale > span').first()).toBeAttached()
+  await expect.poll(async () => (await finaleLids(page)).length).toBe(10)
   expect(seen.length).toBe(1)
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
-  // The letters keep the spacing the font gives them in one piece.
-  const off = await page.locator('.finale').evaluate((element) => {
-    const whole = document.createElement('span')
-    whole.style.cssText = `position:absolute;white-space:pre;font:${getComputedStyle(element).fontSize} 'Heavy Lids Dusk'`
-    whole.textContent = element.textContent
-    document.body.append(whole)
-    const width = whole.getBoundingClientRect().width
-    whole.remove()
-    const letters = [...element.children].map((letter) => letter.getBoundingClientRect())
-    return [Math.abs(letters[letters.length - 1].right - letters[0].left - width), Math.abs(element.getBoundingClientRect().width - width)]
-  })
-  expect(off[0]).toBeLessThan(1)
-  expect(off[1]).toBeLessThan(4)
 })
 
 test('the last word dozes off from left to right, wakes near the pointer and dozes off again', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openLive(page)
   await toTheEnd(page)
-  await expect.poll(async () => (await finaleLids(page))[0], { intervals: [50] }).toBeGreaterThan(50)
+  await expect.poll(async () => (await finaleLids(page))[0] ?? 0, { intervals: [50] }).toBeGreaterThan(50)
   const sinking = await finaleLids(page)
   expect(sinking[sinking.length - 1]).toBeLessThan(20)
   await expect.poll(async () => Math.min(...(await finaleLids(page))), { timeout: 6000 }).toBeGreaterThan(95)
@@ -398,13 +390,12 @@ test('the last word dozes off from left to right, wakes near the pointer and doz
 
   // Decoration only: hidden from readers, and in nobody's way.
   await expect(page.locator('footer [aria-hidden=true] .finale')).toHaveCount(1)
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Pause motion' }).click()
-  const still = () => page.locator('.finale > span').evaluateAll((all) => all.map((element) => element.getAttribute('style')).join())
+  await footerSwitch(page, 'Pause motion').click()
+  const still = async () => JSON.stringify(await water(page))
   const before = await still()
   await page.mouse.move(box.x + 80, y)
   await page.waitForTimeout(500)
   expect(await still()).toBe(before)
-  await expect(scene(page).getByRole('button', { name: 'Play motion' })).toHaveCount(1)
   await page.getByRole('link', { name: 'Install LlamaTerm' }).click()
   await expect(page).toHaveURL(/docs#installation$/)
   await expect(page.locator('.finale')).toHaveCount(0)
@@ -422,8 +413,8 @@ test('with reduced motion the last word is asleep and still', async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 })
 
-test('docs and about never ask for Heavy Lids', async ({ page }) => {
-  const seen = lidsRequests(page)
+test('docs and about never ask for the treats', async ({ page }) => {
+  const seen = treatRequests(page)
   for (const route of ['docs', 'about']) {
     await page.goto(route)
     await toTheEnd(page)
@@ -433,12 +424,10 @@ test('docs and about never ask for Heavy Lids', async ({ page }) => {
 })
 
 test('the missing page falls asleep and shows the way home', async ({ page }) => {
-  const seen = lidsRequests(page)
   await page.goto('no-such-page')
-  await expect(page.locator('.asleep')).toHaveText('404')
+  await expect(page.locator('.asleep')).toContainText('404')
   await expect.poll(() => lids(page, '.asleep')).toBeLessThan(80)
   await expect.poll(() => lids(page, '.asleep'), { timeout: 8000 }).toBe(100)
-  expect(seen.length).toBe(1)
   await page.getByRole('main').getByRole('link', { name: 'Go home' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('AI assistant')
 })
@@ -451,13 +440,13 @@ test('with reduced motion the missing page is asleep from the start', async ({ p
 })
 
 test(':llama: typed in the search shows an unamused llama, once, and nothing else changes', async ({ page }) => {
-  const seen = lidsRequests(page)
+  const seen = treatRequests(page)
   await page.goto('./')
   await page.keyboard.press('Control+k')
   const box = page.getByRole('textbox', { name: 'Search the docs' })
   const scene = page.locator('.unamused')
   const spoken = page.getByRole('dialog').getByText('A llama. It is not amused.')
-  // The font comes with the first ":", the llama only with the whole word.
+  // The scene is fetched with the first ":", the llama only with the whole word.
   await box.fill(':')
   await expect.poll(() => seen.length).toBe(1)
   await box.fill(':llama')
@@ -467,13 +456,11 @@ test(':llama: typed in the search shows an unamused llama, once, and nothing els
   await box.fill(' :LLama: ')
   await expect(scene).toBeVisible()
   await expect(scene).toHaveAttribute('aria-hidden', 'true')
-  await expect(scene.locator('.caption')).toHaveText('not amused')
   await expect(spoken).toHaveCount(1)
   await expect(page.getByRole('dialog')).not.toContainText('Nothing matches')
   // Awake, then asleep; the llama blinks last and everything rests.
-  const o = '.caption > span:nth-child(2)'
-  expect(await lids(page, o)).toBeLessThan(50)
-  await expect.poll(() => lids(page, o), { intervals: [30] }).toBe(100)
+  expect(await lids(page, '.caption', 1)).toBeLessThan(50)
+  await expect.poll(() => lids(page, '.caption', 1), { intervals: [30] }).toBe(100)
   await expect.poll(() => lids(page, '.typed-llama'), { intervals: [30] }).toBeGreaterThan(60)
   await expect.poll(() => lids(page, '.typed-llama')).toBe(0)
   await page.waitForTimeout(500)
@@ -489,7 +476,7 @@ test(':llama: typed in the search shows an unamused llama, once, and nothing els
   // Typed again, it plays again.
   await box.fill(':llama:')
   await expect(scene).toBeVisible()
-  expect(await lids(page, o)).toBeLessThan(50)
+  expect(await lids(page, '.caption', 1)).toBeLessThan(50)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(seen.length).toBe(1)
@@ -503,19 +490,60 @@ for (const width of [360, 390, 1440]) {
     await page.keyboard.press('Control+k')
     await page.getByRole('textbox', { name: 'Search the docs' }).fill(':llama:')
     await expect(page.locator('.unamused')).toBeVisible()
-    expect(await lids(page, '.caption > span:nth-child(2)')).toBe(100)
-    const panel = (await page.getByRole('dialog').boundingBox())!
-    const llama = (await page.locator('.typed-llama').boundingBox())!
-    const caption = (await page.locator('.caption').boundingBox())!
-    expect(llama.x).toBeGreaterThan(panel.x + 12)
-    expect(caption.x + caption.width).toBeLessThan(panel.x + panel.width - 12)
+    expect(await lids(page, '.caption', 1)).toBe(100)
+    // Even without motion the dialog takes a frame to reach its place.
+    await expect(async () => {
+      const panel = (await page.getByRole('dialog').boundingBox())!
+      const llama = (await page.locator('.typed-llama').boundingBox())!
+      const caption = (await page.locator('.caption').boundingBox())!
+      expect(llama.x).toBeGreaterThan(panel.x + 12)
+      expect(caption.x + caption.width).toBeLessThan(panel.x + panel.width - 12)
+    }).toPass({ timeout: 2000 })
   })
 }
 
-test('the pause switch works with the mouse', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await openLive(page)
-  await page.waitForTimeout(2000)
-  await scene(page).getByRole('button', { name: 'Pause motion' }).click()
-  await expect(scene(page)).toHaveAttribute('data-moving', 'false')
-})
+for (const [width, height] of [[1440, 900], [390, 844]]) {
+  test(`nothing lies over the scenes, and the footer's switch stops them all, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openLive(page)
+    // The scene's own switch is there for the keyboard only.
+    const own = scene(page).getByRole('button', { name: 'Pause motion' })
+    const box = () => own.evaluate((element) => ({ width: (element as HTMLElement).offsetWidth, clip: getComputedStyle(element).clipPath, clicks: getComputedStyle(element).pointerEvents }))
+    expect(await box()).toEqual({ width: 1, clip: 'inset(50%)', clicks: 'none' })
+    await page.locator('body').press('Tab')
+    await own.focus()
+    expect((await box()).width).toBeGreaterThan(80)
+    expect((await box()).clip).toBe('none')
+    await own.blur()
+
+    await footerSwitch(page, 'Pause motion').click()
+    await expect(page.locator('.footer-waves')).toHaveAttribute('data-running', 'false')
+    // On every page, until it is switched on again.
+    await page.goto('no-such-page')
+    expect(await lids(page, '.asleep')).toBe(100)
+    await page.goto('./')
+    await expect(page.getByTestId('terminal-output')).toHaveAttribute('data-done', 'true')
+    await footerSwitch(page, 'Play motion').click()
+    await expect(page.locator('.footer-waves')).toHaveAttribute('data-running', 'true')
+    await expect(footerSwitch(page, 'Pause motion')).toBeVisible()
+  })
+}
+
+for (const width of [320, 360, 390, 1440]) {
+  test(`the logo is large, sharp and fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('./')
+    const marks = () => page.locator('.mark').evaluateAll((all) => all.map((mark) => mark.getBoundingClientRect().width))
+    const [header, footer] = await marks()
+    expect(header).toBe(width < 768 ? 42 : 48)
+    expect(footer).toBeGreaterThan(width < 390 ? 56 : 71)
+    expect(await page.locator('header .mark').evaluate((mark: HTMLImageElement) => mark.currentSrc)).toContain(`mark-${header}-`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+    // The bar keeps its height; on wide screens the mark eases down in it.
+    const bar = () => page.locator('.site-header').evaluate((element) => element.getBoundingClientRect().height)
+    const before = await bar()
+    await toTheEnd(page)
+    await expect.poll(async () => Math.round((await marks())[0])).toBe(width < 768 ? 42 : 40)
+    expect(await bar()).toBe(before)
+  })
+}

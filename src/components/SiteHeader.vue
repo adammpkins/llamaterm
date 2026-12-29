@@ -24,8 +24,8 @@ watch(() => route.fullPath, () => (open.value = false))
 
 <template>
   <header class="site-header" :data-scrolled="scrolled">
-    <div class="shell flex h-full items-center gap-2">
-      <RouterLink to="/" class="mr-auto flex min-w-0 items-center gap-2.5 rounded-md">
+    <div class="shell flex h-full items-center md:gap-2">
+      <RouterLink to="/" class="brand mr-auto">
         <Logo />
         <Wordmark />
       </RouterLink>
@@ -65,6 +65,31 @@ watch(() => route.fullPath, () => (open.value = false))
   top: 0;
   z-index: 40;
   height: var(--header-height);
+}
+
+/* The narrowest phones have no room for the name at its proper size. */
+@media (width < 22rem) {
+  .site-header .wordmark {
+    font-size: 1.3125rem;
+  }
+}
+
+/* The bar has the same height all the time; the mark in it eases down. */
+.site-header .brand {
+  transform-origin: left center;
+  transition: transform 320ms var(--ease-standard);
+}
+
+@media (min-width: 48rem) {
+  .site-header[data-scrolled='true'] .brand {
+    transform: scale(var(--mark-bar));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header .brand {
+    transition: none;
+  }
 }
 
 /* Nothing at the top of the page; a frosted bar from edge to edge once scrolled. */

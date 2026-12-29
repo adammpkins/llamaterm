@@ -6,8 +6,8 @@
 <style scoped>
 .wordmark {
   font-family: var(--font-display);
-  /* Smaller than this, the curls on the feet close up. */
-  font-size: 1.625rem;
+  /* Below 26 px the curls on the feet close up. */
+  font-size: calc(var(--mark, var(--mark-header)) * 0.625);
   font-weight: var(--heading-weight);
   font-synthesis: none;
   letter-spacing: var(--heading-tracking);

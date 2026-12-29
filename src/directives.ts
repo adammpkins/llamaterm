@@ -12,6 +12,7 @@ export const reveal: Directive<HTMLElement> = {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return
       observer.disconnect()
+      if (document.documentElement.hasAttribute('data-motion-paused')) return
       el.animate(
         [
           { opacity: 0, transform: 'translateY(8px)' },

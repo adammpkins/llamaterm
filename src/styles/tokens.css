@@ -39,6 +39,12 @@
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
   --header-height: 4rem;
 
+  /* The logo: its mark, from which the name beside it takes its size, and what
+     is left of it in the bar once the page has scrolled. */
+  --mark-header: 3rem;
+  --mark-bar: 0.834;
+  --mark-footer: min(4.5rem, (100vw - 2.5rem) / 4.85); /* with the name it fits the narrowest phones */
+
   /* The ground under the page */
   /* The word at the end of the home page: nearly the full width of a phone, about
      two thirds of the content on a wide screen. Its text is --finale-em wide. */
@@ -97,4 +103,10 @@
   --duration-intro: 1500ms;
   --ease-rise: cubic-bezier(0.16, 0.8, 0.3, 1);
   --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (width < 48rem) {
+  :root {
+    --mark-header: 2.625rem;
+  }
 }

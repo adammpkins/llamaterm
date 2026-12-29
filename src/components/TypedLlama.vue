@@ -1,37 +1,36 @@
 <script setup lang="ts">
-import { splitLetters } from '@/lib/heavy-lids'
+import caption from '@/assets/lids/caption.json'
+import llama from '@/assets/lids/llama.json'
+import { fall, rise, smooth, type Word } from '@/lib/lids'
+import LidsWord, { type Stand } from './LidsWord.vue'
 
-// The font draws ":llama:" as the logo's llama. Its caption is woken by one soft
-// tide and dozes off from left to right; the llama has the last word: one blink.
-const caption = splitLetters('not amused')
+// Its caption is woken by one soft tide and dozes off from left to right; the
+// llama has the last word: one blink.
+const SECONDS = 2.7
+const arrive = (seconds: number) => ({ up: 0.14 * (rise(seconds / 0.42) - 1), shown: rise(seconds / 0.42) })
+
+function speak(seconds: number, i: number): Stand {
+  const tide = (seconds - 0.25 - i * 0.035) / 1.1
+  return {
+    ...arrive(seconds - 0.12 - i * 0.03),
+    lids: fall((seconds - 1.15 - i * 0.065) / 0.62),
+    tide: 0.8 * smooth(1 - Math.abs(2 * tide - 1)),
+    turn: 2 * Math.PI * smooth(tide),
+  }
+}
+
+function blink(seconds: number): Stand {
+  const t = (seconds - 1.9) / 0.76
+  return { ...arrive(seconds), lids: t < 0.5 ? smooth(t / 0.42) : 1 - smooth((t - 0.54) / 0.46), tide: 0, turn: 0 }
+}
 </script>
 
 <template>
   <div class="unamused h-32 sm:h-40" aria-hidden="true">
-    <span class="typed-llama">:llama:</span>
-    <span class="caption"><span v-for="(letter, i) in caption" :key="i" :class="{ alt: letter.alt }" :style="{ '--i': i, '--phase': letter.phase, marginLeft: `${letter.gap}em` }">{{ letter.text }}</span></span>
+    <LidsWord class="typed-llama" :word="llama as unknown as Word" :seconds="SECONDS" :play="blink" />
+    <LidsWord class="caption" :word="caption as unknown as Word" :seconds="SECONDS" :play="speak" />
   </div>
 </template>
-
-<style>
-@property --lids {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 100;
-}
-
-@property --tide {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-
-@property --turn {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 0;
-}
-</style>
 
 <style scoped>
 .unamused {
@@ -39,71 +38,10 @@ const caption = splitLetters('not amused')
   align-items: center;
   justify-content: center;
   gap: 0.35em;
-  font-family: 'Heavy Lids Dusk';
   font-size: clamp(2.125rem, 9.4vw, 2.75rem);
-  line-height: 1;
-  white-space: pre;
 }
 
 .typed-llama {
   font-size: 2em;
-  font-variation-settings: 'LIDS' 0;
-  animation:
-    arrive 420ms var(--ease-rise) backwards,
-    blink 760ms 1900ms ease-in-out;
-}
-
-.caption > span {
-  display: inline-block;
-  font-variation-settings:
-    'FLCE' 65,
-    'LIDS' var(--lids),
-    'TIDE' calc(var(--tide) * cos(var(--phase) - var(--turn))),
-    'SWEL' calc(var(--tide) * sin(var(--phase) - var(--turn)));
-  animation:
-    arrive 420ms calc(120ms + var(--i) * 30ms) var(--ease-rise) backwards,
-    tide 1100ms calc(250ms + var(--i) * 35ms) ease-in-out,
-    doze 620ms calc(1150ms + var(--i) * 65ms) cubic-bezier(0.5, 0, 0.3, 1) backwards;
-}
-
-/* The second drawing of a letter. */
-.caption > .alt {
-  font-feature-settings: 'ss02';
-}
-
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(0.14em);
-  }
-}
-
-@keyframes tide {
-  50% {
-    --tide: 80;
-  }
-  to {
-    --turn: 6.283;
-  }
-}
-
-@keyframes doze {
-  from {
-    --lids: 0;
-  }
-}
-
-@keyframes blink {
-  42%,
-  54% {
-    font-variation-settings: 'LIDS' 100;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .typed-llama,
-  .caption > span {
-    animation: none;
-  }
 }
 </style>

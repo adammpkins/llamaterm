@@ -1,75 +1,144 @@
-<script lang="ts">
-/** The wave in front of what stands in the slot: its height above the bottom at x, and how far it has moved. */
-export interface Water {
-  height(x: number): number
-  travel(): number
-}
-</script>
-
 <script setup lang="ts">
-import { useIntersectionObserver } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { useEventListener, useIntersectionObserver, useResizeObserver } from '@vueuse/core'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useMotion } from '@/composables/useMotion'
-import { profile } from '@/scene/stage'
+import { fitCanvas } from '@/lib/lids'
+import type { Finale } from '@/scene/finale'
+import { FRONT, heightAt, WATER, waterSize } from '@/scene/water'
+import { createPainter, type Painter } from '@/scene/water-paint'
 
-// The upper edge of the ground: three rows in the style of the hero, moved by
-// the compositor alone. Each strip repeats, so one period on it looks the same.
-const HEIGHT = 120
-const ROWS = [
-  { period: 1100, crest: 78, amplitude: 13, seconds: 92, phase: [0.4, 2.2], fill: 'var(--footer-row-1)', back: false },
-  { period: 1300, crest: 50, amplitude: 12, seconds: 72, phase: [3.1, 0.6], fill: 'var(--footer-row-2)', back: true },
-  { period: 1500, crest: 22, amplitude: 10, seconds: 60, phase: [2.2, 5.1], fill: 'var(--footer-ground)', back: false },
-] as const
-// Enough for a 5120 pixel wide window plus the one period that scrolls past.
-const WIDEST = 5120
+// The upper edge of the ground: three rows in the style of the hero. The home page
+// ends with a word in them. Water and word share one canvas and one clock, so they
+// never shift against each other.
+const props = defineProps<{ word?: boolean }>()
 
-const rows = ROWS.map((row) => {
-  const width = WIDEST + row.period
-  const points: string[] = []
-  for (let x = 0; x <= width; x += 10) {
-    const up = row.crest + row.amplitude * profile((2 * Math.PI * x) / row.period, [...row.phase])
-    points.push(`${x} ${(HEIGHT - up).toFixed(1)}`)
-  }
-  const crest = `M${points.join('L')}`
-  return { ...row, width, crest, shape: `${crest}V${HEIGHT + 1}H0Z` }
-})
+/** The tests read the water from its element. */
+type Probe = HTMLElement & { water?: { seconds: number; finale?: ReturnType<Finale['state']> } }
 
-const root = ref<HTMLElement>()
+const root = ref<Probe>()
+const canvas = ref<HTMLCanvasElement>()
+/** As wide as the word; its place and size come from tokens.css. */
+const place = ref<HTMLElement>()
 const visible = ref(false)
-useIntersectionObserver(root, ([entry]) => (visible.value = entry.isIntersecting))
-const { moving } = useMotion()
+const { moving, reduced } = useMotion()
 const running = computed(() => visible.value && moving.value)
 
-// The second row, read from the clock its animation runs on.
-const front = ROWS[1]
-function travel() {
-  const time = root.value?.querySelectorAll('svg')[1].getAnimations()[0]?.currentTime
-  return (Number(time ?? 0) / 1000 / front.seconds) * front.period
+let painter: Painter | undefined
+let box = { width: 0, height: 0, ratio: 1, left: 0, size: 0 }
+let seconds = 0
+let last = 0
+let frame = 0
+let finale: Finale | undefined
+let wellInView = false
+let pointer: PointerEvent | undefined
+
+const surface = (x: number) => heightAt(FRONT, x, seconds, waterSize(box.width))
+
+function measure() {
+  const { width, height } = root.value!.getBoundingClientRect()
+  box = { width, height, ratio: fitCanvas(canvas.value!, width, height), left: 0, size: 0 }
+  if (place.value) {
+    box.left = place.value.offsetLeft
+    box.size = parseFloat(getComputedStyle(place.value).fontSize)
+  }
+  const style = getComputedStyle(root.value!)
+  painter?.colors(WATER.map((row) => style.getPropertyValue(row.fill)), style.getPropertyValue('--footer-rim'))
+  // The word finds its place on the water at once.
+  move(3)
+  draw()
 }
-const water: Water = {
-  travel,
-  height: (x) => front.crest + front.amplitude * profile((2 * Math.PI * (x - travel())) / front.period, [...front.phase]),
+
+function move(by: number) {
+  if (finale) finale.step(by, box.left, box.size, surface)
 }
+
+function draw() {
+  painter?.draw(box, seconds, finale?.poses(box.left, box.size) ?? [])
+}
+
+function tick(now: number) {
+  frame = requestAnimationFrame(tick)
+  if (last && now - last < (painter?.pace ?? 0) - 4) return
+  // A long gap is a tab coming back.
+  const by = last ? Math.min(0.1, (now - last) / 1000) : 0
+  last = now
+  seconds += by
+  if (pointer && finale) {
+    const at = root.value!.getBoundingClientRect()
+    finale.disturb((pointer.clientX - at.left - box.left) / box.size, (at.bottom - pointer.clientY - FRONT.crest) / box.size)
+  }
+  pointer = undefined
+  move(by)
+  draw()
+}
+
+function run() {
+  cancelAnimationFrame(frame)
+  last = 0
+  pointer = undefined
+  if (running.value) frame = requestAnimationFrame(tick)
+}
+
+onMounted(() => {
+  painter = createPainter(canvas.value!)
+  // Without this the browser never gives it back.
+  canvas.value!.addEventListener('webglcontextlost', (event) => event.preventDefault())
+  canvas.value!.addEventListener('webglcontextrestored', () => {
+    painter = createPainter(canvas.value!)
+    measure()
+  })
+  root.value!.water = {
+    get seconds() {
+      return seconds
+    },
+    get finale() {
+      return finale?.state()
+    },
+  }
+  measure()
+  watch(running, run, { immediate: true })
+})
+useResizeObserver(root, measure)
+useIntersectionObserver(root, ([entry]) => (visible.value = entry.isIntersecting))
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  painter?.dispose()
+})
+
+// --- the word: fetched about one and a half screens ahead, asleep once well in view
+const { stop } = useIntersectionObserver(
+  place,
+  async ([entry]) => {
+    if (!entry.isIntersecting) return
+    stop()
+    const { createFinale } = await import('@/scene/finale').catch(() => ({ createFinale: undefined }))
+    if (!createFinale || !place.value) return // The waves are a fine end too.
+    finale = createFinale(!moving.value)
+    measure()
+    if (wellInView) finale.sink()
+  },
+  { rootMargin: '0px 0px 150% 0px' },
+)
+useIntersectionObserver(
+  place,
+  ([entry]) => {
+    wellInView = entry.isIntersecting
+    if (wellInView && moving.value) finale?.sink()
+  },
+  { rootMargin: '0px 0px -10% 0px', threshold: 1 },
+)
+watch(reduced, (calm) => {
+  if (!calm) return
+  finale?.sleep()
+  draw()
+})
+useEventListener(window, ['pointermove', 'pointerdown'], (event: PointerEvent) => props.word && running.value && (pointer = event), { passive: true })
 </script>
 
 <template>
-  <div ref="root" class="footer-waves" :data-running="running" aria-hidden="true">
-    <template v-for="(row, index) in rows" :key="row.period">
-      <svg
-        :width="row.width"
-        :height="HEIGHT"
-        :style="{
-          '--period': `${-row.period}px`,
-          animationDuration: `${row.seconds}s`,
-          animationDirection: row.back ? 'reverse' : 'normal',
-          animationPlayState: running ? 'running' : 'paused',
-        }"
-      >
-        <path :d="row.shape" :fill="row.fill" />
-        <path :d="row.crest" fill="none" stroke="var(--footer-rim)" stroke-width="1.25" />
-      </svg>
-      <slot v-if="index === 0" :water="water" :running="running" />
-    </template>
+  <div ref="root" class="footer-waves" :class="{ 'with-word': word }" :data-running="running" aria-hidden="true">
+    <canvas ref="canvas" />
+    <div v-if="word" ref="place" class="finale" />
   </div>
 </template>
 
@@ -78,26 +147,29 @@ const water: Water = {
   position: relative;
   height: 120px;
   overflow: hidden;
+  /* A hair over the ground, so that no seam shows between them. */
+  margin-bottom: -1px;
 }
 
-svg {
+.with-word {
+  height: var(--finale-height);
+}
+
+canvas {
+  display: block;
   position: absolute;
-  bottom: -1px;
+  top: 0;
   left: 0;
   max-width: none;
-  animation: along linear infinite;
-  filter: drop-shadow(0 -4px 9px rgb(12 6 22 / 0.4));
 }
 
-@keyframes along {
-  to {
-    transform: translateX(var(--period));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  svg {
-    animation: none;
-  }
+.finale {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--finale-size) * var(--finale-em) / 2);
+  width: calc(var(--finale-size) * var(--finale-em));
+  height: var(--finale-size);
+  font-size: var(--finale-size);
+  pointer-events: none;
 }
 </style>

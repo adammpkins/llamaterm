@@ -197,7 +197,7 @@ test('icons, manifest and share image are served', async ({ page, request }) => 
     'https://adammpkins.github.io/llamaterm/og-image.png',
   )
   const logo = page.locator('header img')
-  expect(await logo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.clientWidth])).toEqual([192, 36])
+  expect(await logo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.clientWidth])).toEqual([48, 48])
 })
 
 test('docs search opens with Ctrl+K and goes to the chosen section', async ({ page }) => {

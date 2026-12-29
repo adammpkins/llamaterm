@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
       <HeroStill :layout="layout" :class="{ 'hero-still-off': live }" class="hero-still" />
       <div ref="host" class="hero-live absolute inset-0" :class="{ 'opacity-0': !live }" />
     </div>
-    <MotionSwitch />
+    <MotionSwitch class="hero-switch" />
   </div>
 </template>
 
@@ -189,6 +189,27 @@ onBeforeUnmount(() => {
   }
 }
 
+/* Only the keyboard finds it here; everybody else has the one in the footer. */
+.hero-switch {
+  position: absolute;
+  right: max(var(--gutter), (100% - var(--content)) / 2);
+  bottom: 0.875rem;
+  border-radius: var(--radius-sm);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+
+.hero-switch:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 /* Once per visit to the page: the light comes up, the llama rises to its place. */
 .hero-glow {
   animation: light-up var(--duration-intro) var(--ease-rise) both;
@@ -196,6 +217,10 @@ onBeforeUnmount(() => {
 
 .hero-still .still-llama {
   animation: rise var(--duration-intro) var(--ease-rise) both;
+}
+
+[data-motion-paused] :is(.hero-glow, .hero-still .still-llama) {
+  animation: none;
 }
 
 @keyframes light-up {

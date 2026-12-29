@@ -5,15 +5,17 @@ import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui
 import { type Component, computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { useMotion } from '@/composables/useMotion'
 import { search } from '@/content/docs'
 import CommandText from './CommandText.vue'
 
 const router = useRouter()
+const { moving } = useMotion()
 const open = ref(false)
 const query = ref('')
 const trigger = ref<HTMLButtonElement>()
 const origin = ref({ '--from-x': '0px', '--from-y': '0px' })
-// ":llama:" shows a llama instead of results, once it and its font are there.
+// ":llama:" shows a llama instead of results, once it has arrived.
 const TypedLlama = shallowRef<Component>()
 const failed = ref(false)
 const typedLlama = computed(() => !failed.value && query.value.trim().toLowerCase() === ':llama:')
@@ -51,9 +53,7 @@ async function fetchLlama() {
   if (fetching) return
   fetching = true
   try {
-    const [{ default: component }, { loadHeavyLids }] = await Promise.all([import('./TypedLlama.vue'), import('@/lib/heavy-lids')])
-    await loadHeavyLids(':llama:')
-    TypedLlama.value = component
+    TypedLlama.value = (await import('./TypedLlama.vue')).default
   } catch {
     failed.value = true
   }
@@ -65,7 +65,7 @@ watch(query, (text) => text.trimStart().startsWith(':') && fetchLlama())
 // The panel grows or shrinks to the llama's size; back to results it is instant.
 watch(typedLlama, async (typed) => {
   const panel = document.querySelector<HTMLElement>('.search-dialog')
-  if (!typed || !panel || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!typed || !panel || !moving.value) return
   const before = panel.offsetHeight
   await nextTick()
   const height = frame.value!.offsetHeight

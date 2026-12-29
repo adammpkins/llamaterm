@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { REPO } from '@/content/site'
-import Finale from './Finale.vue'
 import FooterWaves from './FooterWaves.vue'
 import Logo from './Logo.vue'
 import MotionSwitch from './MotionSwitch.vue'
@@ -15,17 +14,14 @@ const home = computed(() => route.matched.length > 0 && route.path === '/')
 
 <template>
   <footer class="site-footer">
-    <div v-if="home" class="relative">
-      <FooterWaves v-slot="{ water, running }" class="with-finale"><Finale :water="water" :running="running" /></FooterWaves>
-      <MotionSwitch />
-    </div>
-    <FooterWaves v-else />
+    <FooterWaves :key="String(home)" :word="home" />
     <div class="ground">
       <div class="shell flex flex-col gap-10 pt-8 pb-8 sm:flex-row sm:justify-between">
         <div>
-          <div class="flex items-center gap-2.5"><Logo /><Wordmark /></div>
+          <div class="brand"><Logo size="72px" /><Wordmark /></div>
           <p class="mt-4 text-sm text-muted-foreground">An open source assistant for your terminal.</p>
           <p class="mt-1 text-sm text-muted-foreground">Version 2.1.0, MIT License.</p>
+          <MotionSwitch class="footer-link mt-1 text-sm" />
         </div>
         <div class="flex gap-16 text-sm sm:gap-20">
           <nav aria-labelledby="footer-product">
@@ -50,8 +46,8 @@ const home = computed(() => route.matched.length > 0 && route.path === '/')
 </template>
 
 <style scoped>
-.with-finale {
-  height: var(--finale-height);
+.brand {
+  --mark: var(--mark-footer);
 }
 
 .ground {
