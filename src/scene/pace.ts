@@ -11,8 +11,8 @@ const SETTLE = 300
 const WINDOW = 1000
 /** Slower than this on average costs quality: just under 48 frames a second. */
 const EASY = 21
-/** Slower than this with the least quality is too slow: 40 frames a second. */
-const TOO_SLOW = 25
+/** Slower than this with the least quality is too slow: 30 frames a second. */
+const TOO_SLOW = 1000 / 30
 /** Two windows, one after the other. */
 const PATIENCE = 2
 /** One gap this long is a tab coming back or a page being laid out; several in a row are slow frames. */
@@ -54,10 +54,11 @@ export function createJudge() {
       // Two hitches in a second are no pace.
       const usual = sorted.length > 4 ? sorted.slice(0, -2) : sorted
       const average = usual.reduce((sum, one) => sum + one, 0) / usual.length
-      if (average <= (lowest ? TOO_SLOW : EASY)) return void (bad = 0)
       // Thirty even frames a second, whatever the quality: a slow screen or a battery
       // saver. A struggling machine is uneven, or slower than any screen.
-      const even = middle < 42 && sorted.filter((one) => Math.abs(one - middle) < 2.5).length >= sorted.length * 0.9
+      const even = middle > 32 && middle < 42 && sorted.filter((one) => Math.abs(one - middle) < 2.5).length >= sorted.length * 0.9
+      // Such a screen sits right at the limit, and still gets the best quality back.
+      if (average <= (lowest && !even ? TOO_SLOW : EASY)) return void (bad = 0)
       if (even && retried) return void (bad = 0)
       if (!lowest) {
         rest = SETTLE

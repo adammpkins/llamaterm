@@ -141,7 +141,8 @@ const feed = (page: Page, gaps: number[], seconds: number) =>
     },
     { gaps, seconds },
   )
-const UNEVEN = [25, 33, 46, 33, 21, 42]
+/** About 25 frames a second. */
+const UNEVEN = [30, 42, 55, 40, 27, 50]
 
 test('without WebGL the lighter hero moves instead, and three.js is never loaded', async ({ page }) => {
   await page.addInitScript(() => {
@@ -245,6 +246,10 @@ test('the judge of the pace', () => {
   expect(at([33.3], 10)).toEqual([])
   // 43 frames a second cost quality, but not the scene.
   expect(run([21, 25], 10)).toEqual(down)
+  // Neither do 35, even or not; below 30 it is over.
+  expect(run([22, 34, 27, 31], 20)).toEqual(down)
+  expect(run([28.5], 20)).toEqual(down)
+  expect(run([30, 44, 28, 41], 10)).toEqual([...down, 'slow'])
 })
 
 test('the llama blinks when clicked and turns a little towards the pointer', async ({ page }) => {
