@@ -1,14 +1,25 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { REPO } from '@/content/site'
+import Finale from './Finale.vue'
 import FooterWaves from './FooterWaves.vue'
 import Logo from './Logo.vue'
+import MotionSwitch from './MotionSwitch.vue'
 import Wordmark from './Wordmark.vue'
+
+const route = useRoute()
+// Until the router knows the page, its path is "/" everywhere.
+const home = computed(() => route.matched.length > 0 && route.path === '/')
 </script>
 
 <template>
   <footer class="site-footer">
-    <FooterWaves />
+    <div v-if="home" class="relative">
+      <FooterWaves v-slot="{ water, running }" class="with-finale"><Finale :water="water" :running="running" /></FooterWaves>
+      <MotionSwitch />
+    </div>
+    <FooterWaves v-else />
     <div class="ground">
       <div class="shell flex flex-col gap-10 pt-8 pb-8 sm:flex-row sm:justify-between">
         <div>
@@ -39,6 +50,10 @@ import Wordmark from './Wordmark.vue'
 </template>
 
 <style scoped>
+.with-finale {
+  height: var(--finale-height);
+}
+
 .ground {
   background: linear-gradient(180deg, var(--footer-ground), color-mix(in oklab, var(--footer-ground) 80%, black));
 }

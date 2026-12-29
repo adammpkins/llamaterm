@@ -439,8 +439,8 @@ const features = [
 /* The last of the light, low over the waves of the footer. It reaches down
    behind them, so it seems to come from there. */
 .closing-sky {
-  margin-bottom: -7.5rem;
-  padding-bottom: 7.5rem;
+  margin-bottom: calc(-1 * var(--finale-height));
+  padding-bottom: var(--finale-height);
   background: radial-gradient(
     ellipse 62rem 22rem at 74% calc(100% - 2rem),
     rgb(240 122 190 / 0.5),
@@ -454,13 +454,13 @@ const features = [
   display: grid;
   gap: 1.5rem 4rem;
   align-items: center;
-  padding-block: 4rem 4rem;
+  padding-block: 4rem 1.5rem;
 }
 
 @media (min-width: 64rem) {
   .closing {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    padding-block: 6rem 6rem;
+    padding-block: 6rem 3rem;
   }
 }
 </style>

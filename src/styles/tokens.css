@@ -40,6 +40,12 @@
   --header-height: 4rem;
 
   /* The ground under the page */
+  /* The word at the end of the home page: nearly the full width of a phone, about
+     two thirds of the content on a wide screen. Its text is --finale-em wide. */
+  --finale-em: 4.87;
+  --finale-room: min(100vw - 2 * var(--gutter), var(--content));
+  --finale-size: calc(min(var(--finale-room), 10rem + 0.518 * var(--finale-room)) / var(--finale-em));
+  --finale-height: calc(var(--finale-size) + 3.5rem);
   --footer-row-1: #3a2259;
   --footer-row-2: #2c1843;
   --footer-ground: #211030;

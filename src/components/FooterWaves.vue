@@ -1,3 +1,11 @@
+<script lang="ts">
+/** The wave in front of what stands in the slot: its height above the bottom at x, and how far it has moved. */
+export interface Water {
+  height(x: number): number
+  travel(): number
+}
+</script>
+
 <script setup lang="ts">
 import { useIntersectionObserver } from '@vueuse/core'
 import { computed, ref } from 'vue'
@@ -31,25 +39,37 @@ const visible = ref(false)
 useIntersectionObserver(root, ([entry]) => (visible.value = entry.isIntersecting))
 const { moving } = useMotion()
 const running = computed(() => visible.value && moving.value)
+
+// The second row, read from the clock its animation runs on.
+const front = ROWS[1]
+function travel() {
+  const time = root.value?.querySelectorAll('svg')[1].getAnimations()[0]?.currentTime
+  return (Number(time ?? 0) / 1000 / front.seconds) * front.period
+}
+const water: Water = {
+  travel,
+  height: (x) => front.crest + front.amplitude * profile((2 * Math.PI * (x - travel())) / front.period, [...front.phase]),
+}
 </script>
 
 <template>
   <div ref="root" class="footer-waves" :data-running="running" aria-hidden="true">
-    <svg
-      v-for="row in rows"
-      :key="row.period"
-      :width="row.width"
-      :height="HEIGHT"
-      :style="{
-        '--period': `${-row.period}px`,
-        animationDuration: `${row.seconds}s`,
-        animationDirection: row.back ? 'reverse' : 'normal',
-        animationPlayState: running ? 'running' : 'paused',
-      }"
-    >
-      <path :d="row.shape" :fill="row.fill" />
-      <path :d="row.crest" fill="none" stroke="var(--footer-rim)" stroke-width="1.25" />
-    </svg>
+    <template v-for="(row, index) in rows" :key="row.period">
+      <svg
+        :width="row.width"
+        :height="HEIGHT"
+        :style="{
+          '--period': `${-row.period}px`,
+          animationDuration: `${row.seconds}s`,
+          animationDirection: row.back ? 'reverse' : 'normal',
+          animationPlayState: running ? 'running' : 'paused',
+        }"
+      >
+        <path :d="row.shape" :fill="row.fill" />
+        <path :d="row.crest" fill="none" stroke="var(--footer-rim)" stroke-width="1.25" />
+      </svg>
+      <slot v-if="index === 0" :water="water" :running="running" />
+    </template>
   </div>
 </template>
 

@@ -24,7 +24,8 @@ npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to
 |---|---|
 | Every colour, blur, radius, border, shadow, font and motion value | `src/styles/tokens.css` |
 | The heading font, Woolhem | `src/styles/heading-font.css`, the only place that names it; file and licence in `src/assets/fonts/` |
-| Heavy Lids, for the 404 page and `:llama:` in the search | `src/styles/heavy-lids.css`; fetched only when one of them shows |
+| Heavy Lids, for the 404 page, `:llama:` in the search and the last word of the home page | `src/styles/heavy-lids.css` and `src/lib/heavy-lids.ts`; fetched only when one of them is near |
+| The last word (text, tide, waking) | `src/components/Finale.vue`; its width is `--finale-em` in `src/styles/tokens.css` |
 | Waves, sky and layout of the hero, as numbers | `src/scene/stage.ts` (the live scene and the still both read them) |
 | The three.js scene | `src/scene/scene.ts`, `shaders.ts` and `llama-geometry.ts`; `src/components/HeroScene.vue` loads it |
 | Its still, for no WebGL and reduced motion | `src/components/HeroStill.vue` |

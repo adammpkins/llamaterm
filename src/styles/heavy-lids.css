@@ -1,7 +1,7 @@
 /*
- * Heavy Lids, the font whose round letters can close their eyes. Only for two
- * small treats: the page that is not there, and ":llama:" typed in the search.
- * Browsers fetch it when one of them is shown, never before.
+ * Heavy Lids, the font whose round letters can close their eyes. Only for three
+ * small treats: the page that is not there, ":llama:" typed in the search, and
+ * the last word of the home page. Fetched when one of them is near, never before.
  */
 @font-face {
   font-family: 'Heavy Lids Dusk';
