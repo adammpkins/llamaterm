@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { layoutStage, SHEETS, waveHeight } from '../src/scene/stage'
+import { layoutStage, type Ripple, ripple, rippleLift, SHEETS, waveHeight } from '../src/scene/stage'
 
 interface State {
   time: number
@@ -8,6 +8,7 @@ interface State {
   periods: number[]
   blink: number
   turn: number
+  ripples: Ripple[]
 }
 type Element = HTMLElement & { scene: { state(): State; blink(): void; step(seconds: number): void } }
 
@@ -50,7 +51,7 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     const hero = (await page.locator('.hero').boundingBox())!
     const space = (await page.locator('[data-stage]').boundingBox())!
     const layout = layoutStage(hero.width, hero.height, hero.height, space.x - hero.x + space.width / 2)
-    const buttons = await page.locator('.hero-text a', { hasText: /Get started|View on GitHub/ }).evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()))
+    const buttons = await page.locator('.hero-text a', { hasText: /Get started|View on GitHub/ }).evaluateAll((all) => all.filter((element) => element.checkVisibility()).map((element) => element.getBoundingClientRect().toJSON()))
     expect(buttons.length).toBe(2)
     for (const { left, right, top, bottom } of buttons) {
       for (const sheet of SHEETS) {
@@ -195,7 +196,8 @@ for (const route of ['./', 'docs', 'about', 'no-such-page']) {
       await page.goto(route)
       const boxes = await page.evaluate(() =>
         ['header .shell', 'main .shell', 'footer .shell'].flatMap((selector) =>
-          [...document.querySelectorAll(selector)].map((element) => {
+          // On phones the hero's own .shell has no box: its children take the edges.
+          [...document.querySelectorAll(selector)].filter((element) => element.getClientRects().length).map((element) => {
             const { left, right } = element.getBoundingClientRect()
             return `${left} ${right}`
           }),
@@ -229,15 +231,63 @@ for (const route of ['./', 'docs', 'about', 'no-such-page']) {
   })
 }
 
-for (const [width, height] of [[1440, 900], [390, 844]]) {
-  test(`the install command is on the first screen at ${width}x${height}`, async ({ page }) => {
+test('the install command is on the first screen at 1440x900', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./')
+  await page.evaluate(() => document.fonts.ready)
+  const box = (await page.locator('pre.command').first().boundingBox())!
+  expect(box.y + box.height).toBeLessThan(900)
+})
+
+for (const [width, height] of [[390, 844], [360, 740]]) {
+  test(`the llama's face is on the first screen at ${width}x${height}, between the buttons and the install block`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.goto('./')
     await page.evaluate(() => document.fonts.ready)
-    const box = (await page.locator('pre.command').first().boundingBox())!
-    expect(box.y + box.height).toBeLessThan(height)
+    const box = async (selector: string) => (await page.locator(selector).filter({ visible: true }).first().boundingBox())!
+    const llama = await box('.still-llama')
+    const buttons = await box('.hero-buttons')
+    const install = await box('.hero-install')
+    expect(llama.y).toBeGreaterThan(buttons.y + buttons.height)
+    // The muzzle ends at 72 % of the cut-out's height.
+    const { muzzle, bottom } = await page.evaluate(() => {
+      const stage = document.querySelector('[data-stage]')!.getBoundingClientRect()
+      return { muzzle: stage.bottom - stage.height * 0.24 - stage.height * 0.615 * 0.28, bottom: stage.bottom }
+    })
+    expect(muzzle).toBeLessThan(height)
+    expect(install.y).toBeGreaterThanOrEqual(bottom)
+    // Keyboard and screen readers get the same order as the eye.
+    const stops = await page.locator('.hero').locator('a, button, [role=tab]').filter({ visible: true }).evaluateAll((all) => all.map((element) => element.textContent!.trim()))
+    expect(stops.slice(0, 4)).toEqual(['Pause motion', 'Get started', 'View on GitHub', 'Windows'])
   })
 }
+
+test('a click sends out a low, soft swell, also when clicked again and again', async ({ page }) => {
+  // The formula, over every pair of clicks the scene allows.
+  let highest = 0
+  let steepest = 0
+  for (const scale of [0.5, 1, 1.2]) {
+    for (const gap of [1, 1.5, 2.5, 9]) {
+      for (let age = 0; age < 4; age += 0.05) {
+        const rings = [ripple(0, age, scale), age >= gap ? ripple(0, age - gap, scale) : undefined].filter((ring) => !!ring)
+        // The nearest sheet rises most.
+        const { z } = SHEETS[SHEETS.length - 1]
+        for (let x = 0; x < 1600; x += 8) {
+          highest = Math.max(highest, Math.abs(rippleLift(rings, x, z)) / scale)
+          steepest = Math.max(steepest, Math.abs(rippleLift(rings, x + 1, z) - rippleLift(rings, x - 1, z)) / 2)
+        }
+      }
+    }
+  }
+  expect(highest).toBeLessThan(18)
+  expect(steepest).toBeLessThan(0.12)
+  // Clicks on the live scene stay within what was checked above.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openLive(page)
+  for (let i = 0; i < 6; i++) await page.mouse.click(1030, 330)
+  await page.waitForTimeout(200)
+  expect((await state(page)).ripples.filter((ring) => ring.height > 0).length).toBe(1)
+})
 
 test('the demo shows a finished example before it plays', async ({ page }) => {
   await page.goto('./')
@@ -320,34 +370,67 @@ test('with reduced motion the missing page is asleep from the start', async ({ p
   expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0)
 })
 
-test(':llama: typed in the search shows a llama that blinks once, and nothing else changes', async ({ page }) => {
+test(':llama: typed in the search shows an unamused llama, once, and nothing else changes', async ({ page }) => {
   const seen = lidsRequests(page)
   await page.goto('./')
   await page.keyboard.press('Control+k')
   const box = page.getByRole('textbox', { name: 'Search the docs' })
+  const scene = page.locator('.unamused')
+  const spoken = page.getByRole('dialog').getByText('A llama. It is not amused.')
+  // The font comes with the first ":", the llama only with the whole word.
+  await box.fill(':')
+  await expect.poll(() => seen.length).toBe(1)
   await box.fill(':llama')
-  await expect(page.locator('.typed-llama')).toHaveCount(0)
-  expect(seen).toEqual([])
+  await expect(scene).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Nothing matches')
 
-  await box.press(':')
-  const llama = page.locator('.typed-llama')
-  await expect(llama).toBeVisible()
-  await expect(llama).toHaveAttribute('aria-hidden', 'true')
-  expect(seen.length).toBe(1)
+  await box.fill(' :LLama: ')
+  await expect(scene).toBeVisible()
+  await expect(scene).toHaveAttribute('aria-hidden', 'true')
+  await expect(scene.locator('.caption')).toHaveText('not amused')
+  await expect(spoken).toHaveCount(1)
+  await expect(page.getByRole('dialog')).not.toContainText('Nothing matches')
+  // Awake, then asleep; the llama blinks last and everything rests.
+  const o = '.caption > span:nth-child(2)'
+  expect(await lids(page, o)).toBeLessThan(50)
+  await expect.poll(() => lids(page, o)).toBe(100)
   await expect.poll(() => lids(page, '.typed-llama'), { intervals: [30] }).toBeGreaterThan(60)
   await expect.poll(() => lids(page, '.typed-llama')).toBe(0)
-  await expect(page.getByRole('status')).toContainText('A llama. It is not amused.')
-  await expect(page.getByRole('dialog')).not.toContainText('Nothing matches')
+  await page.waitForTimeout(500)
+  expect(await scene.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length)).toBe(0)
   await page.keyboard.press('ArrowDown')
   await expect(box).toBeFocused()
 
   await box.fill('undo')
-  await expect(llama).toHaveCount(0)
+  await expect(scene).toHaveCount(0)
+  await expect(spoken).toHaveCount(0)
   await page.keyboard.press('ArrowDown')
   await expect(page.locator('[role=option][data-highlighted]')).toHaveCount(1)
+  // Typed again, it plays again.
+  await box.fill(':llama:')
+  await expect(scene).toBeVisible()
+  expect(await lids(page, o)).toBeLessThan(50)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(seen.length).toBe(1)
 })
+
+for (const width of [360, 390, 1440]) {
+  test(`with reduced motion the unamused llama is asleep at once and fits at ${width}px`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('./')
+    await page.keyboard.press('Control+k')
+    await page.getByRole('textbox', { name: 'Search the docs' }).fill(':llama:')
+    await expect(page.locator('.unamused')).toBeVisible()
+    expect(await lids(page, '.caption > span:nth-child(2)')).toBe(100)
+    const panel = (await page.getByRole('dialog').boundingBox())!
+    const llama = (await page.locator('.typed-llama').boundingBox())!
+    const caption = (await page.locator('.caption').boundingBox())!
+    expect(llama.x).toBeGreaterThan(panel.x + 12)
+    expect(caption.x + caption.width).toBeLessThan(panel.x + panel.width - 12)
+  })
+}
 
 test('the pause switch works with the mouse', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
