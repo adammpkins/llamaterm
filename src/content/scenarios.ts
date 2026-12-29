@@ -1,5 +1,5 @@
 // Scripted examples. Commands come from the README; prompts and status lines
-// follow what lt 2.1.0 prints; model answers are made up and labelled as such.
+// follow what lt 2.2.0 prints; model answers are made up and labelled as such.
 export type Tone = 'out' | 'muted' | 'tool' | 'warning'
 
 export type Step =
@@ -42,7 +42,7 @@ export const scenarios: Scenario[] = [
       { kind: 'type', prompt: '$ ', text: 'lt agent "create hello.txt with \'hi\', then read it back"' },
       { kind: 'print', text: '→ write_file {"path":"hello.txt","content":"hi"}', tone: 'tool' },
       { kind: 'print', text: 'write_file\nhello.txt (2 bytes)' },
-      { kind: 'answer', prompt: 'Proceed? [y/N]: ', text: 'y' },
+      { kind: 'answer', prompt: 'Proceed? [y/N/r = review each change]: ', text: 'y' },
       { kind: 'print', text: '→ read_file {"path":"hello.txt"}', tone: 'tool' },
       { kind: 'print', text: 'I created hello.txt and read it back. It contains "hi".' },
     ],

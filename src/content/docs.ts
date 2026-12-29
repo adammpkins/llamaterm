@@ -1,5 +1,8 @@
 import { marked, type Token, type Tokens } from 'marked'
-import source from './docs.md?raw'
+import raw from './docs.md?raw'
+import { VERSION } from './site'
+
+const source = raw.replaceAll('{{version}}', VERSION)
 
 export type Block = { kind: 'html'; html: string } | { kind: 'code'; code: string; lang: string }
 

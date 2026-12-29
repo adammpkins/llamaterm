@@ -6,6 +6,7 @@ import CodeBlock from '@/components/CodeBlock.vue'
 import DocsNav from '@/components/DocsNav.vue'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { sections } from '@/content/docs'
+import { VERSION } from '@/content/site'
 
 const route = useRoute()
 const open = ref(false)
@@ -50,7 +51,7 @@ watch(() => route.hash, focusHeading)
 
       <article class="prose-lt min-w-0">
         <h1>Documentation</h1>
-        <p class="text-muted-foreground">For LlamaTerm 2.1.0.</p>
+        <p class="text-muted-foreground">For LlamaTerm {{ VERSION }}.</p>
         <section v-for="section in sections" :key="section.id" :aria-labelledby="section.id">
           <component
             :is="`h${section.depth}`"

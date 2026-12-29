@@ -3,7 +3,7 @@ import { Undo2 } from '@lucide/vue'
 import GlassSurface from './GlassSurface.vue'
 
 // A terminal on glass over the file it is about. The terminal text is what
-// lt 2.1.0 printed for this example; only the dimmed lines are cut short.
+// lt 2.2.0 printed for this example; only the dimmed lines are cut short.
 const props = defineProps<{ kind: 'ask' | 'undo' }>()
 
 type Tone = 'prompt' | 'tool' | 'minus' | 'plus' | 'muted' | 'done'
@@ -19,7 +19,7 @@ const sessions: Record<typeof props.kind, { label: string; lines: [string, Tone?
       ['retry.go'],
       ['- const maxRetries = 3', 'minus'],
       ['+ const maxRetries = 5', 'plus'],
-      ['Proceed? [y/N]: '],
+      ['Proceed? [y/N/r = review each change]: '],
     ],
   },
   undo: {

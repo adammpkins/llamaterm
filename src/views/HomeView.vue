@@ -11,11 +11,13 @@ import WaveLine from '@/components/WaveLine.vue'
 import { Button } from '@/components/ui/button'
 import { REPO } from '@/content/site'
 
+const FIRST_STEPS = 'lt setup\nlt ask "How do I find large files in Linux?"'
+
 const moments = [
   {
     kind: 'ask',
     title: 'An agent that asks first',
-    text: 'lt agent reads, searches and writes files, runs commands and searches the web. Writing and running ask for your confirmation first.',
+    text: 'lt agent reads, searches and writes files, runs commands and searches the web. Writing and running ask first, and you can accept just part of a change.',
     more: 'How the agent works',
     to: '/docs#agent',
   },
@@ -37,13 +39,13 @@ const features = [
   },
   {
     title: 'Your model, your server',
-    text: 'Ollama by default, plus LM Studio, llama.cpp, OpenAI, Azure OpenAI and other OpenAI-compatible APIs. MCP servers add more tools.',
+    text: 'Ollama by default, or any OpenAI-compatible API. lt setup gets a model running, lt doctor checks it and lt swarm asks several at once.',
     code: 'lt --base-url http://localhost:1234/v1 ask "Hello"',
     to: '/docs#supported-providers',
   },
   {
     title: 'Context when you need it',
-    text: 'Named sessions, roles, @file and @url references, indexes over your own documents, images and JSON-schema output.',
+    text: 'Project memory, named sessions, roles, @file and @url references, your own documents, images and MCP tools.',
     code: 'lt ask --rag handbook "what\'s the retry policy?"',
     to: '/docs#retrieval-rag',
   },
@@ -132,7 +134,7 @@ const features = [
         <div>
           <h2 id="closing-title">Try it with a local model</h2>
           <p class="mt-3 text-muted-foreground sm:text-lg">
-            Start Ollama, install <code>lt</code> and ask your first question.
+            Install <code>lt</code>, run <code>lt setup</code> and ask your first question.
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <Button as-child size="lg" class="font-semibold">
@@ -143,7 +145,7 @@ const features = [
             </Button>
           </div>
         </div>
-        <CodeBlock wrap code='lt ask "How do I find large files in Linux?"' lang="bash" label="first question" />
+        <CodeBlock wrap :code="FIRST_STEPS" lang="bash" label="first steps" />
       </section>
     </div>
   </div>

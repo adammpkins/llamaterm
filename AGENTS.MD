@@ -12,7 +12,8 @@ Vue 3 and TypeScript, Vite, Tailwind CSS 4 (`@tailwindcss/vite`), shadcn-vue com
 - The site describes what people can download today. Do not add a feature before it is released.
 - Docs text is `src/content/docs.md`. Each heading becomes a section with an id made from its text (`Exit codes` → `#exit-codes`). Links, the search and tests use those ids: rename a heading only together with them.
 - Check every command, flag and path against the `lt` binary or its source, not against other docs.
-- Release file names and commands are in `src/content/install.ts`; the demo's scripts are in `src/content/scenarios.ts`. A new release changes the version in both, in `docs.md` and in `package.json`.
+- Release file names and commands are in `src/content/install.ts`; the demo's scripts are in `src/content/scenarios.ts`.
+- The version is set in `package.json` only (run `npm version --no-git-tag-version X.Y.Z`); `docs.md` writes it as `{{version}}`. For a new release also update the two literals in `e2e/site.spec.ts`, and check the prompts in `scenarios.ts` and `ProductScene.vue` against the new binary.
 - `lt` in text is always in a code span; a test checks this.
 
 ## Design
@@ -33,7 +34,7 @@ Vue 3 and TypeScript, Vite, Tailwind CSS 4 (`@tailwindcss/vite`), shadcn-vue com
 npm ci
 npm run build                     # type check and build into dist/
 npx playwright install chromium   # once
-npm run test:e2e                  # own build in .e2e-dist; port 4317, or set E2E_PORT
+npm run test:e2e                  # own build in .e2e-dist; port 4317, or set E2E_PORT (and E2E_OUT for a second run at once)
 ```
 
 The tests are in `e2e/` (`site`, `scene`, `contrast`): routes, keyboard use, accessibility scans, no sideways scrolling, fonts, no foreign requests. Run them after any change, text included.

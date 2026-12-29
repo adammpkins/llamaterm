@@ -11,7 +11,9 @@ import { REPO } from '@/content/site'
         <h1>About LlamaTerm</h1>
         <p>
           LlamaTerm is an AI assistant for the terminal. Its command is <code>lt</code>: ask a question, pipe in an error,
-          get a shell command, or hand a task to an agent that can work with your files.
+          get a shell command, or hand a task to an agent that can work with your files. <code>lt setup</code> gets a model
+          running, the agent remembers a project and lets you accept part of a change, and <code>lt swarm</code> asks
+          several models and keeps the best answer.
         </p>
 
         <h2 class="mt-12">Where your prompts go</h2>

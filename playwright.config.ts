@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const PORT = Number(process.env.E2E_PORT ?? 4317)
-const OUT = '.e2e-dist'
+// Two runs side by side need their own port and their own build.
+const OUT = process.env.E2E_OUT ?? '.e2e-dist'
 
 export default defineConfig({
   testDir: './e2e',
