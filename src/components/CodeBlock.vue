@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import CopyButton from './CopyButton.vue'
 
-const props = defineProps<{ code: string; lang?: string; label?: string; wrap?: boolean }>()
+const props = defineProps<{ code: string; lang?: string; label?: string; wrap?: boolean; quiet?: boolean }>()
 </script>
 
 <template>
-  <div class="my-3 flex min-w-0 items-start gap-2 rounded-lg border border-border p-2" style="background: var(--terminal-bg)">
+  <div
+    class="flex min-w-0 items-start gap-2 rounded-lg bg-(--terminal-bg) p-2"
+    :class="props.quiet ? '' : 'my-3 border border-border'"
+  >
     <pre
       tabindex="0"
       role="region"

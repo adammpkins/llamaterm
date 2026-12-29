@@ -2,11 +2,13 @@
 import { Search } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui'
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { search } from '@/content/docs'
 import CommandText from './CommandText.vue'
+
+const TypedLlama = defineAsyncComponent(() => import('./TypedLlama.vue'))
 
 const router = useRouter()
 const open = ref(false)
@@ -58,13 +60,13 @@ function restoreFocus(event: Event) {
   <button
     ref="trigger"
     type="button"
-    class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md border border-border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+    class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground md:-mr-2"
     :aria-label="`Search the docs, ${shortcut}`"
     aria-keyshortcuts="Control+K Meta+K"
     @click="show"
   >
     <Search class="size-4" aria-hidden="true" />
-    <kbd class="hidden text-xs lg:inline" aria-hidden="true">{{ shortcut }}</kbd>
+    <kbd class="hidden text-[0.6875rem] lg:inline" aria-hidden="true">{{ shortcut }}</kbd>
   </button>
 
   <Dialog v-model:open="open">
@@ -96,7 +98,8 @@ function restoreFocus(event: Event) {
             <span class="block truncate text-sm text-muted-foreground"><CommandText :text="result.snippet" /></span>
           </ListboxItem>
         </ListboxContent>
-        <p v-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">
+        <TypedLlama v-if="query === ':llama:'" />
+        <p v-else-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">
           Nothing matches “{{ query }}”.
         </p>
       </ListboxRoot>

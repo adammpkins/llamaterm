@@ -13,7 +13,7 @@ const parts = computed(() => props.text.split(COMMAND))
 
 <template>
   <template v-for="(part, i) in parts" :key="i"
-    ><code v-if="i % 2">{{ part }}</code
+    ><code v-if="i % 2" class="whitespace-nowrap">{{ part }}</code
     ><template v-else>{{ part }}</template></template
   >
 </template>

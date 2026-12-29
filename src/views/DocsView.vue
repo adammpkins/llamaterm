@@ -4,7 +4,6 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import CodeBlock from '@/components/CodeBlock.vue'
 import DocsNav from '@/components/DocsNav.vue'
-import GlassSurface from '@/components/GlassSurface.vue'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { sections } from '@/content/docs'
 
@@ -32,48 +31,70 @@ watch(() => route.hash, focusHeading)
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-    <GlassSurface class="hidden self-start p-3 lg:sticky lg:top-24 lg:block">
-      <div class="max-h-[calc(100dvh-8.5rem)] overflow-y-auto">
+  <div class="page-sky pb-16">
+    <div class="shell grid grid-cols-1 gap-x-16 gap-y-6 lg:grid-cols-[14rem_minmax(0,46rem)]">
+      <div class="contents-rail">
         <DocsNav />
       </div>
-    </GlassSurface>
 
-    <Sheet v-model:open="open">
-      <SheetTrigger class="glass inline-flex w-fit items-center gap-2 px-4 py-2 text-sm font-medium lg:hidden">
-        <List class="size-4" aria-hidden="true" /> Contents
-      </SheetTrigger>
-      <SheetContent side="left" class="w-72 max-w-[85vw] overflow-y-auto p-4" @close-auto-focus="keepHeadingFocus">
-        <SheetTitle>Contents</SheetTitle>
-        <SheetDescription class="sr-only">Sections of the documentation</SheetDescription>
-        <DocsNav />
-      </SheetContent>
-    </Sheet>
+      <Sheet v-model:open="open">
+        <SheetTrigger class="inline-flex w-fit items-center gap-2 rounded-md bg-secondary px-4 py-2 text-sm font-medium lg:hidden">
+          <List class="size-4" aria-hidden="true" /> Contents
+        </SheetTrigger>
+        <SheetContent side="left" class="w-72 max-w-[85vw] overflow-y-auto p-4" @close-auto-focus="keepHeadingFocus">
+          <SheetTitle>Contents</SheetTitle>
+          <SheetDescription class="sr-only">Sections of the documentation</SheetDescription>
+          <DocsNav />
+        </SheetContent>
+      </Sheet>
 
-    <GlassSurface as="article" class="prose-lt min-w-0 p-5 sm:p-8">
-      <h1 class="text-3xl sm:text-4xl">Documentation</h1>
-      <p class="text-muted-foreground">For LlamaTerm 2.1.0.</p>
-      <section v-for="section in sections" :key="section.id" :aria-labelledby="section.id">
-        <component
-          :is="`h${section.depth}`"
-          :id="section.id"
-          tabindex="-1"
-          :class="section.depth === 2 ? 'mt-10 border-b border-border pb-2 text-2xl' : 'mt-7 text-xl'"
-        >
-          {{ section.title }}
-          <RouterLink
-            :to="{ hash: `#${section.id}` }"
-            class="ml-1 inline-flex size-7 items-center justify-center rounded-md align-middle !text-muted-foreground"
-            :aria-label="`Link to ${section.title}`"
+      <article class="prose-lt min-w-0">
+        <h1>Documentation</h1>
+        <p class="text-muted-foreground">For LlamaTerm 2.1.0.</p>
+        <section v-for="section in sections" :key="section.id" :aria-labelledby="section.id">
+          <component
+            :is="`h${section.depth}`"
+            :id="section.id"
+            tabindex="-1"
+            :class="section.depth === 2 ? 'mt-14 border-b border-border pb-2' : 'mt-9'"
           >
-            <Link2 class="size-4" aria-hidden="true" />
-          </RouterLink>
-        </component>
-        <template v-for="(block, i) in section.blocks" :key="i">
-          <CodeBlock v-if="block.kind === 'code'" :code="block.code" :lang="block.lang" :label="`${section.title} sample ${i + 1}`" />
-          <div v-else v-html="block.html" />
-        </template>
-      </section>
-    </GlassSurface>
+            {{ section.title }}
+            <RouterLink
+              :to="{ hash: `#${section.id}` }"
+              class="ml-1 inline-flex size-7 items-center justify-center rounded-md align-middle !text-muted-foreground"
+              :aria-label="`Link to ${section.title}`"
+            >
+              <Link2 class="size-4" aria-hidden="true" />
+            </RouterLink>
+          </component>
+          <template v-for="(block, i) in section.blocks" :key="i">
+            <CodeBlock v-if="block.kind === 'code'" :code="block.code" :lang="block.lang" :label="`${section.title} sample ${i + 1}`" />
+            <div v-else v-html="block.html" />
+          </template>
+        </section>
+      </article>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.contents-rail {
+  display: none;
+}
+
+/* Stays beside the text and scrolls on its own. Its labels, not their hover
+   area, line up with the page's left edge. */
+@media (min-width: 64rem) {
+  .contents-rail {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    align-self: start;
+    max-height: calc(100dvh - var(--header-height) - 3rem);
+    margin-left: -0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+</style>

@@ -13,7 +13,7 @@ const router = createRouter({
   scrollBehavior(to, _from, saved) {
     if (saved) return saved
     // Clear the sticky header above the target heading.
-    if (to.hash) return { el: to.hash, top: 88 }
+    if (to.hash) return { el: to.hash, top: 84 }
     return { top: 0 }
   },
 })

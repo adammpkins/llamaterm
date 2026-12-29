@@ -1,11 +1,12 @@
 /*
  * Dusk Glass: a desert evening behind frosted glass.
  *
- * The one place the look is defined. A style change edits this file and
- * src/scene/scene.ts; components only ever refer to these variables.
+ * The one place the look is defined; components only refer to these variables.
+ * The heading font has its own file, and the scene's colours are in
+ * src/scene/stage.ts.
  * The violet to pink run and the plum are measured from the logo.
  */
-@import '@fontsource-variable/nunito';
+@import './heading-font.css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
@@ -22,28 +23,27 @@
 
   /* Fonts */
   --font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
   --font-code: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
-  --heading-weight: 800;
-  --heading-tracking: -0.005em;
 
-  /* Page: the sky. The horizon sits where the far dune starts. */
-  --background: #171029;
+  /* Page: night. The hero's front wave has the same colour (GROUND in
+     src/scene/stage.ts), so the scene runs into the page without an edge. */
+  --background: #1a1226;
   --foreground: #f7f2ff;
-  --page-background: linear-gradient(
-    180deg,
-    #150e27 0%,
-    #231338 22%,
-    var(--dusk-plum) 32%,
-    var(--dusk-periwinkle) 48%,
-    var(--dusk-violet) 55%,
-    var(--dusk-orchid) 62%,
-    var(--dusk-pink) 67%,
-    var(--dusk-coral) 72%,
-    var(--dusk-coral) 100%
-  );
-  /* Feathered shade behind a heading that sits straight on the sky. */
-  --heading-scrim: rgb(29 14 45 / 0.86);
+  /* Pages without a hero start under what is left of the dusk. */
+  --page-sky:
+    radial-gradient(60rem 22rem at 78% -4rem, rgb(178 104 226 / 0.34), rgb(118 78 200 / 0.2) 45%, transparent 100%),
+    linear-gradient(180deg, #2b1a49, var(--background));
+
+  /* One width and one left edge for header, content and footer. */
+  --content: 75rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --header-height: 4rem;
+
+  /* The ground under the page */
+  --footer-row-1: #3a2259;
+  --footer-row-2: #2c1843;
+  --footer-ground: #211030;
+  --footer-rim: rgb(255 220 246 / 0.3);
 
   /* shadcn-vue theme */
   --card: #241840;
@@ -59,24 +59,20 @@
   --accent: #45326b;
   --accent-foreground: #ffffff;
   --destructive: #ff9fb2;
-  --border: rgb(226 208 255 / 0.2);
+  --border: rgb(226 208 255 / 0.15);
   --input: #7a69a6;
   --ring: #ffc4da;
   --link: #e4d9ff;
   --radius: 0.75rem;
 
-  /* Smoked glass. Blurred panels let the dusk through; the long docs page,
-     which has no blur, is tinted more. Both keep text at AA over coral. */
-  --glass-bg: rgb(29 19 49 / 0.58);
-  --glass-bg-reading: rgb(29 19 49 / 0.74);
+  /* Smoked glass, only for what lies over something or is operated. */
+  --glass-bg: rgb(26 17 42 / 0.72);
   --glass-bg-solid: #21163a;
-  --glass-border: rgb(255 231 250 / 0.26);
-  --glass-border-width: 1px;
+  --glass-line: rgb(255 231 250 / 0.16);
   --glass-highlight: rgb(255 214 236 / 0.95);
   --glass-blur: 18px;
   --glass-saturate: 1.35;
-  --glass-shadow: 0 18px 44px rgb(12 5 26 / 0.45), inset 0 1px 0 rgb(255 240 255 / 0.2);
-  --glass-radius: 1.375rem;
+  --glass-radius: 1.125rem;
   --overlay: rgb(14 8 28 / 0.68);
 
   /* Terminal and code */
@@ -88,27 +84,11 @@
   --terminal-warning: #ffd08a;
   --terminal-success: #a8e6b8;
 
-  /* ASCII llama, sunset from top to bottom, lifted to carry over glass. The
-     light characters that fill the face are held back so the features read. */
-  --llama-1: color-mix(in oklab, var(--dusk-periwinkle) 55%, white);
-  --llama-2: color-mix(in oklab, var(--dusk-violet) 60%, white);
-  --llama-3: color-mix(in oklab, var(--dusk-orchid) 65%, white);
-  --llama-4: color-mix(in oklab, var(--dusk-pink) 68%, white);
-  --llama-5: color-mix(in oklab, var(--dusk-coral) 70%, white);
-  --llama-fill-opacity: 0.45;
-  --llama-glow: rgb(254 128 189 / 0.22);
-
-  /* Scene: far to near dunes, then haze. */
-  --scene-ridge-1: #a2529a;
-  --scene-ridge-2: #713582;
-  --scene-ridge-3: #4a2163;
-  --scene-ridge-4: #2e1136;
-  --scene-haze: #ffb0d8;
-
   /* Motion: slow and quiet; answers to the visitor stay quick. */
   --duration-fast: 140ms;
   --duration-base: 200ms;
   --duration-reveal: 360ms;
-  --duration-assemble: 1500ms;
+  --duration-intro: 1500ms;
+  --ease-rise: cubic-bezier(0.16, 0.8, 0.3, 1);
   --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

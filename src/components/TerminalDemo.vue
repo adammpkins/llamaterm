@@ -8,6 +8,8 @@ import GlassSurface from './GlassSurface.vue'
 // Roughly a brisk typist, with a beat before each reply.
 const CHAR_MS = 45
 const PAUSE_MS = 600
+/** Time to see the finished example before it starts to play. */
+const READ_MS = 1400
 
 interface Segment {
   text: string
@@ -42,10 +44,12 @@ function frame(scenario: Scenario, ticks: number): Segment[] {
 const reducedMotion = useReducedMotion()
 const active = ref(scenarios[0].id)
 const scenario = computed(() => scenarios.find((item) => item.id === active.value)!)
-const ticks = ref(0)
+// Until it plays, the first example stands there finished.
+const ticks = ref(total(scenarios[0]))
 const playing = ref(false)
 const root = ref<HTMLElement>()
 let timer: number | undefined
+let wait: number | undefined
 let observer: IntersectionObserver | undefined
 let seen = false
 
@@ -99,17 +103,18 @@ function choose(id: string) {
 }
 
 onMounted(() => {
-  if (reducedMotion.value) {
-    ticks.value = total(scenario.value)
-    return
-  }
+  if (reducedMotion.value) return
   observer = new IntersectionObserver(
     ([entry]) => {
-      if (!entry.isIntersecting || seen) return
-      seen = true
-      restart()
+      window.clearTimeout(wait)
+      if (seen || !entry.isIntersecting) return
+      wait = window.setTimeout(() => {
+        if (seen) return
+        seen = true
+        restart()
+      }, READ_MS)
     },
-    { threshold: 0.25 },
+    { threshold: 0.8 },
   )
   observer.observe(root.value!)
 })
@@ -119,63 +124,115 @@ watch(reducedMotion, (reduced) => {
 })
 
 onBeforeUnmount(() => {
+  window.clearTimeout(wait)
   window.clearTimeout(timer)
   observer?.disconnect()
 })
 </script>
 
 <template>
-  <GlassSurface blur class="p-3 sm:p-4">
-    <div ref="root">
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Choose an example">
-        <button
-          v-for="item in scenarios"
-          :key="item.id"
-          type="button"
-          class="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-          :aria-pressed="item.id === active"
-          @click="choose(item.id)"
-        >
+  <div ref="root" class="demo">
+    <div class="min-w-0">
+      <slot />
+      <div class="choices" role="group" aria-label="Choose an example">
+        <button v-for="item in scenarios" :key="item.id" type="button" class="choice" :aria-pressed="item.id === active" @click="choose(item.id)">
           {{ item.label }}
         </button>
       </div>
+    </div>
 
-      <div class="mt-3 overflow-hidden rounded-lg border border-border" style="background: var(--terminal-bg)">
-        <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
-          <p class="text-xs" style="color: var(--terminal-muted)">Example session. Model replies vary.</p>
-          <div class="flex gap-1">
-            <button type="button" class="control" :aria-label="playing ? 'Pause' : 'Play'" @click="toggle">
-              <Pause v-if="playing" class="size-4" aria-hidden="true" />
-              <Play v-else class="size-4" aria-hidden="true" />
-            </button>
-            <button type="button" class="control" aria-label="Replay" @click="restart">
-              <RotateCcw class="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-
-        <div class="grid p-3 text-[0.8125rem] leading-6 sm:p-4">
-          <!-- Screen readers get the whole script at once, not a stream of letters. -->
-          <pre class="sr-only">{{ finished.find((item) => item.id === active)!.lines.map((line) => line.text).join('') }}</pre>
-          <pre
-            v-for="item in finished"
-            :key="item.id"
-            class="invisible col-start-1 row-start-1 whitespace-pre-wrap"
-            aria-hidden="true"
-          ><span v-for="(line, i) in item.lines" :key="i">{{ line.text }}</span></pre>
-          <pre
-            class="col-start-1 row-start-1 whitespace-pre-wrap"
-            aria-hidden="true"
-            data-testid="terminal-output"
-            :data-done="done"
-          ><span v-for="(line, i) in visible" :key="i" :data-tone="line.tone">{{ line.text }}</span></pre>
+    <GlassSurface class="min-w-0 self-start">
+      <div class="flex items-center justify-between gap-2 border-b border-border py-1.5 pr-2 pl-4">
+        <p class="text-xs" style="color: var(--terminal-muted)">Example session. Model replies vary.</p>
+        <div class="flex gap-1">
+          <button type="button" class="control" :aria-label="playing ? 'Pause' : 'Play'" @click="toggle">
+            <Pause v-if="playing" class="size-4" aria-hidden="true" />
+            <Play v-else class="size-4" aria-hidden="true" />
+          </button>
+          <button type="button" class="control" aria-label="Replay" @click="restart">
+            <RotateCcw class="size-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
-    </div>
-  </GlassSurface>
+
+      <div class="grid p-4 text-[0.8125rem] leading-6 sm:p-5">
+        <!-- Screen readers get the whole script at once, not a stream of letters. -->
+        <pre class="sr-only">{{ finished.find((item) => item.id === active)!.lines.map((line) => line.text).join('') }}</pre>
+        <pre
+          v-for="item in finished"
+          :key="item.id"
+          class="invisible col-start-1 row-start-1 whitespace-pre-wrap"
+          aria-hidden="true"
+        ><span v-for="(line, i) in item.lines" :key="i">{{ line.text }}</span></pre>
+        <pre
+          class="col-start-1 row-start-1 whitespace-pre-wrap"
+          aria-hidden="true"
+          data-testid="terminal-output"
+          :data-done="done"
+        ><span v-for="(line, i) in visible" :key="i" :data-tone="line.tone">{{ line.text }}</span></pre>
+      </div>
+    </GlassSurface>
+  </div>
 </template>
 
 <style scoped>
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem 4rem;
+}
+
+.demo .glass {
+  background: rgb(19 12 36 / 0.86);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.choice {
+  position: relative;
+  padding: 0.5rem 0;
+  text-align: left;
+  color: var(--muted-foreground);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.choice:hover {
+  color: var(--foreground);
+}
+
+.choice[aria-pressed='true'] {
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: 0 1.5px 0 var(--dusk-pink);
+}
+
+/* Beside the terminal the examples form a list with a fine line along it. */
+@media (min-width: 64rem) {
+  .demo {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  }
+
+  .choices {
+    flex-direction: column;
+    gap: 0;
+    margin-top: 1.5rem;
+    border-left: 1px solid var(--border);
+  }
+
+  .choice {
+    padding: 0.5rem 0 0.5rem 1.25rem;
+  }
+
+  .choice[aria-pressed='true'] {
+    box-shadow: -1.5px 0 0 var(--dusk-pink);
+  }
+}
+
 .control {
   display: inline-flex;
   width: 2rem;

@@ -6,7 +6,6 @@
 
 @theme inline {
   --font-sans: var(--font-body);
-  --font-heading: var(--font-display);
   --font-mono: var(--font-code);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -40,7 +39,7 @@
 
   html {
     background: var(--background);
-    scroll-padding-top: 5.5rem;
+    scroll-padding-top: calc(var(--header-height) + 1.25rem);
     -webkit-text-size-adjust: 100%;
   }
 
@@ -54,13 +53,29 @@
   }
 
   h1,
-  h2,
-  h3,
-  h4 {
+  h2 {
     font-family: var(--font-display);
     font-weight: var(--heading-weight);
+    font-synthesis: none;
     letter-spacing: var(--heading-tracking);
     text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--heading-page);
+    line-height: var(--heading-page-leading);
+  }
+
+  h2 {
+    font-size: var(--heading-section);
+    line-height: var(--heading-section-leading);
+  }
+
+  h3,
+  h4 {
+    font-size: var(--heading-sub);
+    font-weight: var(--heading-sub-weight);
+    line-height: var(--heading-sub-leading);
   }
 
   code,
@@ -88,38 +103,24 @@
 }
 
 @layer components {
-  /* Panels are tinted enough to carry text on their own; blur is an extra
-     that only a few panels opt into, and never one inside another. */
+  .shell {
+    width: min(100% - 2 * var(--gutter), var(--content));
+    margin-inline: auto;
+  }
+
+  /* Pages without a hero. */
+  .page-sky {
+    padding-top: calc(var(--header-height) + 2.5rem);
+    background: var(--page-sky) no-repeat top / 100% 30rem;
+  }
+
   .glass {
     position: relative;
-    background: var(--glass-bg-reading);
-    border: var(--glass-border-width) solid var(--glass-border);
-    border-radius: var(--glass-radius);
-    box-shadow: var(--glass-shadow);
-  }
-
-  .glass-blur {
     background: var(--glass-bg);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--glass-radius);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  }
-
-  /* Keeps a bare heading readable over any part of the sky without a box
-     around it, which would look like a button. */
-  .sky-heading {
-    position: relative;
-    width: fit-content;
-    text-shadow: 0 1px 10px var(--heading-scrim);
-  }
-
-  .sky-heading::before {
-    content: '';
-    position: absolute;
-    inset: -0.5rem -1.75rem;
-    z-index: -1;
-    background: var(--heading-scrim);
-    border-radius: 50%;
-    filter: blur(14px);
   }
 
   /* A ring the width of the border, through which a light follows the pointer. */
@@ -192,14 +193,14 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
-  .glass-blur {
+  .site-header::before {
     background: var(--glass-bg-solid);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .glass,
-  .glass-blur {
+  .site-header::before {
     background: var(--glass-bg-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -217,6 +218,13 @@
 [data-slot='sheet-overlay'],
 [data-slot='dialog-overlay'] {
   background: var(--overlay);
+}
+
+/* The search palette keeps its own values, whatever the page around it does. */
+.search-dialog {
+  --background: #171029;
+  --muted-foreground: #d5cbea;
+  --border: rgb(226 208 255 / 0.2);
 }
 
 /* Search grows out of the button that opened it. */

@@ -63,13 +63,13 @@ const pieces = (text: string) => text.split(/(?<=[^/]\/)(?!\/)|(?<=_)/)
             tabindex="0"
             role="region"
             :aria-label="`${item.label} install command`"
-            class="command min-w-0 overflow-x-auto p-3 text-[0.8125rem] leading-6"
+            class="command min-w-0 flex-1 overflow-x-auto p-3 text-[0.8125rem] leading-6"
           ><code><template v-for="(piece, i) in pieces(command(item))" :key="i">{{ piece }}<wbr /></template></code></pre>
+          <p class="border-t border-border px-3 py-2 text-[0.8125rem] leading-5 text-muted-foreground">
+            <CommandText :text="item.note" />{{ ' ' }}
+            <a class="link" :href="RELEASES">All downloads</a>
+          </p>
         </div>
-        <p class="mt-2 text-sm text-muted-foreground">
-          <CommandText :text="item.note" />{{ ' ' }}
-          <a class="link" :href="RELEASES">All downloads</a>
-        </p>
       </TabsContent>
     </div>
   </TabsRoot>

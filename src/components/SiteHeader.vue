@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ExternalLink, Menu } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { useWindowScroll } from '@vueuse/core'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { REPO } from '@/content/site'
 import DocsSearch from './DocsSearch.vue'
 import Logo from './Logo.vue'
+import Wordmark from './Wordmark.vue'
 
 const links = [
   { to: '/', label: 'Home' },
@@ -15,15 +17,17 @@ const links = [
 
 const route = useRoute()
 const open = ref(false)
+const { y } = useWindowScroll()
+const scrolled = computed(() => y.value > 8)
 watch(() => route.fullPath, () => (open.value = false))
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 px-3 pt-3">
-    <div class="glass glass-blur mx-auto flex max-w-6xl items-center gap-2 px-3 py-2">
-      <RouterLink to="/" class="mr-auto flex min-w-0 items-center gap-2 rounded-md">
+  <header class="site-header" :data-scrolled="scrolled">
+    <div class="shell flex h-full items-center gap-2">
+      <RouterLink to="/" class="mr-auto flex min-w-0 items-center gap-2.5 rounded-md">
         <Logo />
-        <span class="truncate font-heading text-lg font-bold">LlamaTerm</span>
+        <Wordmark />
       </RouterLink>
 
       <nav aria-label="Main" class="hidden items-center gap-1 md:flex">
@@ -37,7 +41,7 @@ watch(() => route.fullPath, () => (open.value = false))
 
       <Sheet v-model:open="open">
         <SheetTrigger
-          class="inline-flex size-10 items-center justify-center rounded-md border border-border hover:bg-accent md:hidden"
+          class="inline-flex size-10 items-center justify-center -mr-2.5 rounded-md text-foreground md:hidden"
           aria-label="Open menu"
         >
           <Menu class="size-5" aria-hidden="true" />
@@ -56,23 +60,60 @@ watch(() => route.fullPath, () => (open.value = false))
 </template>
 
 <style>
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--header-height);
+}
+
+/* Nothing at the top of the page; a frosted bar from edge to edge once scrolled. */
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-bottom: 1px solid var(--glass-line);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.site-header[data-scrolled='true']::before {
+  opacity: 1;
+}
+
 .nav-link {
+  position: relative;
   border-radius: var(--radius-md);
   padding: 0.5rem 0.75rem;
   font-size: 0.9375rem;
   font-weight: 500;
   color: var(--muted-foreground);
+  transition: color var(--duration-fast) var(--ease-standard);
 }
 
-.nav-link:hover {
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
+.nav-link:hover,
 .nav-link.router-link-exact-active {
   color: var(--foreground);
-  text-decoration: underline;
-  text-underline-offset: 6px;
-  text-decoration-thickness: 2px;
+}
+
+/* The page you are on: a small light under its name. */
+.nav-link.router-link-exact-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0.125rem;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--dusk-pink);
+}
+
+[role='dialog'] .nav-link.router-link-exact-active::after {
+  bottom: calc(50% - 2px);
+  left: 0;
 }
 </style>
