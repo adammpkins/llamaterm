@@ -16,12 +16,12 @@ export const installs: { os: Os; label: string; command: string; note: string }[
     os: 'macos',
     label: 'macOS',
     command: SCRIPT,
-    note: 'Builds from source, so it needs Go. Without Go, download the binary for your Mac.',
+    note: 'Builds from source, so it needs Go, git and make. Or download the binary for your Mac.',
   },
   {
     os: 'linux',
     label: 'Linux',
     command: SCRIPT,
-    note: 'Builds from source, so it needs Go. Without Go, download the binary for your machine.',
+    note: 'Builds from source, so it needs Go, git and make. Or download the binary for your machine.',
   },
 ]

@@ -22,7 +22,8 @@ import { REPO } from '@/content/site'
 
       <h2 class="mt-8 text-2xl">Careful by design</h2>
       <p>
-        Commands are confirmed before they run, dangerous ones are flagged, agent changes can be rolled back with
+        <code>lt cmd</code> and the agent ask before they run a command, unless you skip that with <code>--yes</code>
+        or use <code>lt quick</code>. Dangerous commands are flagged, agent changes can be rolled back with
         <code>lt undo</code>, and every tool call is recorded in an audit log.
       </p>
 

@@ -58,7 +58,7 @@ function restoreFocus(event: Event) {
     ref="trigger"
     type="button"
     class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md border border-border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-    aria-label="Search the docs"
+    :aria-label="`Search the docs, ${shortcut}`"
     aria-keyshortcuts="Control+K Meta+K"
     @click="show"
   >

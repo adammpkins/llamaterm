@@ -17,7 +17,7 @@ export const slug = (title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-function toBlock(token: Token): Block {
+function toBlock(token: Token, title: string): Block {
   if (token.type === 'code') {
     const code = token as Tokens.Code
     return { kind: 'code', code: code.text, lang: code.lang ?? '' }
@@ -25,7 +25,7 @@ function toBlock(token: Token): Block {
   // The source is our own file, so its HTML needs no sanitising.
   const html = marked
     .parser([token])
-    .replace('<table>', '<div class="table-wrap" tabindex="0" role="region" aria-label="Table"><table>')
+    .replace('<table>', `<div class="table-wrap" tabindex="0" role="region" aria-label="${title} table"><table>`)
     .replace('</table>', '</table></div>')
   return { kind: 'html', html }
 }
@@ -40,7 +40,7 @@ for (const token of marked.lexer(source.replace(/\r\n/g, '\n'))) {
   }
   if (token.type === 'space') continue
   const section = sections[sections.length - 1]
-  section.blocks.push(toBlock(token))
+  section.blocks.push(toBlock(token, section.title))
   section.text += ` ${token.raw.replace(/```\w*|[`*|#]|\]\([^)]*\)|\[|-{3,}/g, ' ').replace(/\s+/g, ' ')}`
 }
 

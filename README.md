@@ -1,49 +1,33 @@
-# llamaterm
+# LlamaTerm website
+
 [![Deploy static content to Pages](https://github.com/adammpkins/llamaterm/actions/workflows/deploy.yml/badge.svg)](https://github.com/adammpkins/llamaterm/actions/workflows/deploy.yml)
 
-This template should help get you started developing with Vue 3 in Vite.
+The site at <https://adammpkins.github.io/llamaterm/>, for
+[LlamaTerm](https://github.com/adammpkins/llama-terminal-completion).
 
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vitejs.dev/config/).
-
-## Project Setup
+Vue 3 and TypeScript, Vite, Tailwind CSS, shadcn-vue, lucide icons and three.js. Needs Node 22.12+ or 24.
 
 ```sh
-npm install
+npm ci
+npm run dev          # http://localhost:5173/llamaterm/
+npm run build        # type check and build into dist/
+npm run typecheck
+npm run preview      # serve the build
+
+npx playwright install chromium   # once
+npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to change)
 ```
 
-### Compile and Hot-Reload for Development
+## Where things live
 
-```sh
-npm run dev
-```
+| What | File |
+|---|---|
+| Every colour, blur, radius, border, shadow, font and motion value | `src/styles/tokens.css` |
+| The three.js scene | `src/scene/scene.ts` (the CSS fallback shapes are in `src/components/SceneBackground.vue`) |
+| The logo | `src/components/Logo.vue` |
+| Docs text | `src/content/docs.md` |
+| Demo scripts | `src/content/scenarios.ts` |
+| Install commands | `src/content/install.ts` |
+| The ASCII llama | `src/content/llama.ts` (kept character for character) |
 
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
-
-```sh
-# Install browsers for the first run
-npx playwright install
-
-# When testing on CI, must build the project first
-npm run build
-
-# Runs the end-to-end tests
-npm run test:e2e
-# Runs the tests only on Chromium
-npm run test:e2e -- --project=chromium
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
-npm run test:e2e -- --debug
-```
+Pushing to `main` deploys. Pull requests are built but not deployed.

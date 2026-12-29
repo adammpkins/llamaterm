@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { llamaArt } from '@/content/llama'
+import { cssTime } from '@/lib/cssTime'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const PIECES = 14
@@ -71,7 +72,7 @@ function scheduleBlink() {
 onMounted(() => {
   if (assembling.value) {
     sessionStorage.setItem(PLAYED_KEY, '1')
-    const total = parseFloat(getComputedStyle(root.value!).getPropertyValue('--duration-assemble')) || 1500
+    const total = cssTime(root.value!, '--duration-assemble', 1500)
     doneTimer = window.setTimeout(() => (assembling.value = false), total * 1.02)
   }
   scheduleBlink()
