@@ -1,86 +1,53 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import fontLicence from '@/assets/fonts/Woolhem-OFL.txt?url&no-inline'
+import { REPO } from '@/content/site'
+</script>
+
 <template>
-  <div class="about-container">
-    <h1 id="what-is-llamaterm">What is LlamaTerm?</h1>
-    <p class="intro">
-      Ever wish you could look up Linux commands or ask questions and receive responses from the terminal? You probably
-      need a paid service, an API key with paid usage, or at least an internet connection, right?
-    </p>
-    <p class="highlight"><strong>Not with LlamaTerm.</strong></p>
-    <p>
-      We run a Large Language Model (think ChatGPT) locally, on your personal machine, and generate responses from there.
-      No cloud required. No API fees. Just you and your AI assistant.
-    </p>
-    
-    <div class="features">
-      <div class="feature">
-        <h3>🔒 Private & Local</h3>
-        <p>All processing happens on your machine. Your data never leaves your computer.</p>
+  <div class="page-sky pb-16">
+    <section class="shell prose-lt">
+      <div class="max-w-[42rem]">
+        <h1>About LlamaTerm</h1>
+        <p>
+          LlamaTerm is an AI assistant for the terminal. Its command is <code>lt</code>: ask a question, pipe in an error,
+          get a shell command, or hand a task to an agent that can work with your files. <code>lt setup</code> gets a model
+          running, the agent remembers a project and lets you accept part of a change, and <code>lt swarm</code> asks
+          several models and keeps the best answer.
+        </p>
+
+        <h2 class="mt-12">In your terminal since August 2023</h2>
+        <p>
+          That's before Claude Code and before the Codex CLI. The first version was a Python script around llama.cpp that
+          answered questions and wrote Linux commands, all on your own machine. The llama doesn't like to bring it up.
+        </p>
+
+        <h2 class="mt-12">Where your prompts go</h2>
+        <p>
+          By default <code>lt</code> talks to Ollama on your own machine, with no API key. Point it at a hosted provider
+          and your prompts go to that provider. The agent's web search sends its queries to public search services, and
+          fetching a web page goes online too.
+        </p>
+
+        <h2 class="mt-12">Careful by design</h2>
+        <p>
+          <code>lt cmd</code> and the agent ask before they run a command, unless you turn that off with
+          <code class="whitespace-nowrap">--yes</code> or <code class="whitespace-nowrap">confirm_commands: false</code>;
+          <code>lt quick</code> never asks. Dangerous commands are flagged, the agent's file changes can be rolled back with
+          <code>lt undo</code>, and every tool call of the agent is recorded in an audit log.
+        </p>
+
+        <h2 class="mt-12">Open source</h2>
+        <p>
+          LlamaTerm is written in Go and released under the MIT License. The
+          <a :href="REPO">source is on GitHub</a>, and the <RouterLink to="/docs">documentation</RouterLink> covers the
+          commands.
+        </p>
+        <p>
+          The headings on this site are set in Woolhem, a changed version of Caprasimo by The Caprasimo Project Authors,
+          under the <a :href="fontLicence">SIL Open Font License</a>.
+        </p>
       </div>
-      <div class="feature">
-        <h3>💰 No API Fees</h3>
-        <p>Use models from Ollama, LM Studio, or llama.cpp without paying per-token fees.</p>
-      </div>
-      <div class="feature">
-        <h3>🌐 Works Offline</h3>
-        <p>Once set up, LlamaTerm works without an internet connection.</p>
-      </div>
-      <div class="feature">
-        <h3>🔌 Flexible</h3>
-        <p>Works with any OpenAI-compatible API—local or cloud-based.</p>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
-
-<style scoped>
-.about-container {
-  padding: 0;
-}
-
-h1, h2, h3 {
-  font-family: "Patua";
-}
-
-h1 {
-  margin-top: 30px;
-  font-size: 32px;
-  color: #757cd4;
-}
-
-.intro {
-  font-size: 1.1em;
-  line-height: 1.6;
-}
-
-.highlight {
-  font-size: 1.3em;
-  color: #757cd4;
-  margin: 20px 0;
-}
-
-.features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
-  margin-top: 30px;
-}
-
-.feature {
-  background: rgba(117, 124, 212, 0.1);
-  border-radius: 10px;
-  padding: 20px;
-  border: 1px solid rgba(117, 124, 212, 0.2);
-}
-
-.feature h3 {
-  font-size: 18px;
-  color: #757cd4;
-  margin-bottom: 10px;
-}
-
-.feature p {
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0;
-}
-</style>

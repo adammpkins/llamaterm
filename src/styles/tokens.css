@@ -1,0 +1,112 @@
+/*
+ * Dusk Glass: a desert evening behind frosted glass.
+ *
+ * The one place the look is defined; components only refer to these variables.
+ * The heading font has its own file, and the scene's colours are in
+ * src/scene/stage.ts.
+ * The violet to pink run and the plum are measured from the logo.
+ */
+@import './heading-font.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  color-scheme: dark;
+
+  /* The logo, sky to horizon */
+  --dusk-plum: #2e1136;
+  --dusk-periwinkle: #9573fd;
+  --dusk-violet: #b273f8;
+  --dusk-orchid: #de76df;
+  --dusk-pink: #f67acb;
+  --dusk-coral: #fe80bd;
+
+  /* Fonts */
+  --font-body: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+
+  /* Page: night. The hero's front wave has the same colour (GROUND in
+     src/scene/stage.ts), so the scene runs into the page without an edge. */
+  --background: #1a1226;
+  --foreground: #f7f2ff;
+  /* Pages without a hero start under what is left of the dusk. */
+  --page-sky:
+    radial-gradient(60rem 22rem at 78% -4rem, rgb(178 104 226 / 0.34), rgb(118 78 200 / 0.2) 45%, transparent 100%),
+    linear-gradient(180deg, #2b1a49, var(--background));
+
+  /* One width and one left edge for header, content and footer. */
+  --content: 75rem;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
+  --header-height: 4rem;
+
+  /* The logo: its mark, from which the name beside it takes its size, and what
+     is left of it in the bar once the page has scrolled. */
+  --mark-header: 3rem;
+  --mark-bar: 0.834;
+  --mark-footer: min(4.5rem, (100vw - 2.5rem) / 4.85); /* with the name it fits the narrowest phones */
+
+  /* The ground under the page */
+  /* The word at the end of the home page: nearly the full width of a phone, about
+     two thirds of the content on a wide screen. Its text is --finale-em wide. */
+  --finale-em: 4.87;
+  --finale-room: min(100vw - 2 * var(--gutter), var(--content));
+  --finale-size: calc(min(var(--finale-room), 10rem + 0.518 * var(--finale-room)) / var(--finale-em));
+  --finale-height: calc(var(--finale-size) + 3.5rem);
+  --footer-row-1: #3a2259;
+  --footer-row-2: #2c1843;
+  --footer-ground: #211030;
+  --footer-rim: rgb(255 220 246 / 0.3);
+
+  /* shadcn-vue theme */
+  --card: #241840;
+  --card-foreground: #f7f2ff;
+  --popover: #241840;
+  --popover-foreground: #f7f2ff;
+  --primary: #cfc4ff;
+  --primary-foreground: #1d1233;
+  --secondary: #3a2a59;
+  --secondary-foreground: #f7f2ff;
+  --muted: #33244f;
+  --muted-foreground: #eae3fa;
+  --accent: #45326b;
+  --accent-foreground: #ffffff;
+  --destructive: #ff9fb2;
+  --border: rgb(226 208 255 / 0.15);
+  --input: #7a69a6;
+  --ring: #ffc4da;
+  --link: #e4d9ff;
+  --radius: 0.75rem;
+
+  /* Smoked glass, only for what lies over something or is operated. */
+  --glass-bg: rgb(26 17 42 / 0.72);
+  --glass-bg-solid: #21163a;
+  --glass-line: rgb(255 231 250 / 0.16);
+  --glass-highlight: rgb(255 214 236 / 0.95);
+  --glass-blur: 18px;
+  --glass-saturate: 1.35;
+  --glass-radius: 1.125rem;
+  --overlay: rgb(14 8 28 / 0.68);
+
+  /* Terminal and code */
+  --terminal-bg: #130c24;
+  --terminal-fg: #f1ebff;
+  --terminal-muted: #b4a9d0;
+  --terminal-prompt: #ff9cc0;
+  --terminal-tool: #adb1fd;
+  --terminal-warning: #ffd08a;
+  --terminal-success: #a8e6b8;
+
+  /* Motion: slow and quiet; answers to the visitor stay quick. */
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-reveal: 360ms;
+  --duration-intro: 1500ms;
+  --ease-rise: cubic-bezier(0.16, 0.8, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (width < 48rem) {
+  :root {
+    --mark-header: 2.625rem;
+  }
+}
