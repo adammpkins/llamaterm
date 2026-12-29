@@ -84,7 +84,7 @@ test('pausing stops everything, is remembered, and works by keyboard', async ({ 
   await openLive(page)
   // The scene has faded in over the still by then.
   await page.waitForTimeout(900)
-  const button = page.getByRole('button', { name: 'Pause motion' })
+  const button = scene(page).getByRole('button', { name: 'Pause motion' })
   await button.focus()
   await page.keyboard.press('Enter')
   await expect(scene(page)).toHaveAttribute('data-moving', 'false')
@@ -101,10 +101,10 @@ test('pausing stops everything, is remembered, and works by keyboard', async ({ 
   expect(await footerShift(page)).toEqual(waves)
 
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible()
+  await expect(scene(page).getByRole('button', { name: 'Play motion' })).toBeVisible()
   await page.waitForTimeout(2200)
   await expect(page.locator('canvas.hero-live')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Play motion' }).click()
+  await scene(page).getByRole('button', { name: 'Play motion' }).click()
   await expect(scene(page)).toHaveAttribute('data-moving', 'true')
 })
 
@@ -340,15 +340,95 @@ const lidsRequests = (page: Page) => {
 const lids = (page: Page, selector: string) =>
   page.locator(selector).evaluate((element) => Number(/"LIDS" ([\d.]+)/.exec(getComputedStyle(element).fontVariationSettings)![1]))
 
-test('the home page never asks for Heavy Lids', async ({ page }) => {
+const finaleLids = (page: Page) =>
+  page.locator('.finale > span').evaluateAll((all) => all.map((element) => Number(/"LIDS" ([\d.]+)/.exec(getComputedStyle(element).fontVariationSettings)?.[1])))
+const toTheEnd = (page: Page) => page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+
+test('the home page asks for Heavy Lids only near its end, and nothing moves when it comes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const seen = lidsRequests(page)
   await openLive(page)
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
-  await page.waitForLoadState('networkidle')
   // Not even with the search open.
   await page.keyboard.press('Control+k')
   await page.getByRole('textbox', { name: 'Search the docs' }).fill('llama')
+  await page.keyboard.press('Escape')
+  const far = await page.locator('.finale').evaluate((element) => element.getBoundingClientRect().top - innerHeight * 2.6)
+  expect(far).toBeGreaterThan(0)
+  await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), far)
   await page.waitForTimeout(400)
+  expect(seen).toEqual([])
+
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  await toTheEnd(page)
+  await expect(page.locator('.finale > span').first()).toBeAttached()
+  expect(seen.length).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height)
+  // The letters keep the spacing the font gives them in one piece.
+  const off = await page.locator('.finale').evaluate((element) => {
+    const whole = document.createElement('span')
+    whole.style.cssText = `position:absolute;white-space:pre;font:${getComputedStyle(element).fontSize} 'Heavy Lids Dusk'`
+    whole.textContent = element.textContent
+    document.body.append(whole)
+    const width = whole.getBoundingClientRect().width
+    whole.remove()
+    const letters = [...element.children].map((letter) => letter.getBoundingClientRect())
+    return [Math.abs(letters[letters.length - 1].right - letters[0].left - width), Math.abs(element.getBoundingClientRect().width - width)]
+  })
+  expect(off[0]).toBeLessThan(1)
+  expect(off[1]).toBeLessThan(4)
+})
+
+test('the last word dozes off from left to right, wakes near the pointer and dozes off again', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openLive(page)
+  await toTheEnd(page)
+  await expect.poll(async () => (await finaleLids(page))[0], { intervals: [50] }).toBeGreaterThan(50)
+  const sinking = await finaleLids(page)
+  expect(sinking[sinking.length - 1]).toBeLessThan(20)
+  await expect.poll(async () => Math.min(...(await finaleLids(page))), { timeout: 6000 }).toBeGreaterThan(95)
+
+  const box = (await page.locator('.finale').boundingBox())!
+  const y = box.y + box.height * 0.1
+  await page.mouse.move(box.x + 60, y)
+  await page.mouse.move(box.x + 40, y)
+  await expect.poll(async () => (await finaleLids(page))[0], { intervals: [50] }).toBeLessThan(35)
+  const awake = await finaleLids(page)
+  expect(awake[awake.length - 1]).toBeGreaterThan(95)
+  await expect.poll(async () => Math.min(...(await finaleLids(page))), { timeout: 8000 }).toBeGreaterThan(95)
+
+  // Decoration only: hidden from readers, and in nobody's way.
+  await expect(page.locator('footer [aria-hidden=true] .finale')).toHaveCount(1)
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Pause motion' }).click()
+  const still = () => page.locator('.finale > span').evaluateAll((all) => all.map((element) => element.getAttribute('style')).join())
+  const before = await still()
+  await page.mouse.move(box.x + 80, y)
+  await page.waitForTimeout(500)
+  expect(await still()).toBe(before)
+  await expect(scene(page).getByRole('button', { name: 'Play motion' })).toHaveCount(1)
+  await page.getByRole('link', { name: 'Install LlamaTerm' }).click()
+  await expect(page).toHaveURL(/docs#installation$/)
+  await expect(page.locator('.finale')).toHaveCount(0)
+})
+
+test('with reduced motion the last word is asleep and still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./')
+  await toTheEnd(page)
+  await expect.poll(async () => new Set(await finaleLids(page))).toEqual(new Set([100]))
+  await page.mouse.click(195, 500)
+  await page.waitForTimeout(400)
+  expect(new Set(await finaleLids(page))).toEqual(new Set([100]))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
+test('docs and about never ask for Heavy Lids', async ({ page }) => {
+  const seen = lidsRequests(page)
+  for (const route of ['docs', 'about']) {
+    await page.goto(route)
+    await toTheEnd(page)
+    await page.waitForLoadState('networkidle')
+  }
   expect(seen).toEqual([])
 })
 
@@ -393,7 +473,7 @@ test(':llama: typed in the search shows an unamused llama, once, and nothing els
   // Awake, then asleep; the llama blinks last and everything rests.
   const o = '.caption > span:nth-child(2)'
   expect(await lids(page, o)).toBeLessThan(50)
-  await expect.poll(() => lids(page, o)).toBe(100)
+  await expect.poll(() => lids(page, o), { intervals: [30] }).toBe(100)
   await expect.poll(() => lids(page, '.typed-llama'), { intervals: [30] }).toBeGreaterThan(60)
   await expect.poll(() => lids(page, '.typed-llama')).toBe(0)
   await page.waitForTimeout(500)
@@ -436,6 +516,6 @@ test('the pause switch works with the mouse', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openLive(page)
   await page.waitForTimeout(2000)
-  await page.getByRole('button', { name: 'Pause motion' }).click()
+  await scene(page).getByRole('button', { name: 'Pause motion' }).click()
   await expect(scene(page)).toHaveAttribute('data-moving', 'false')
 })
