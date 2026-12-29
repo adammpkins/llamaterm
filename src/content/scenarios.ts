@@ -28,7 +28,7 @@ export const scenarios: Scenario[] = [
     id: 'pipe',
     label: 'Explain an error',
     steps: [
-      { kind: 'type', prompt: '$ ', text: 'cat error.log | lt ask "What\'s wrong here?"' },
+      { kind: 'type', prompt: '$ ', text: 'lt ask "What\'s wrong here? @error.log"' },
       {
         kind: 'print',
         text: 'The log shows "address already in use" on port 8080: another\nprocess is listening there. Stop it, or start your server on a\ndifferent port.',
