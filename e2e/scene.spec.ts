@@ -1,17 +1,19 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { layoutStage, type Ripple, ripple, rippleLift, SHEETS, waveHeight } from '../src/scene/stage'
+import { createJudge } from '../src/scene/pace'
 import { WATER } from '../src/scene/water'
 
 interface State {
   time: number
+  quality: number
   shifts: number[]
   periods: number[]
   blink: number
   turn: number
   ripples: Ripple[]
 }
-type Element = HTMLElement & { scene: { state(): State; blink(): void; step(seconds: number): void } }
+type Element = HTMLElement & { pace: { real: boolean; feed(gap: number): void }; scene: { state(): State; blink(): void; step(seconds: number): void } }
 
 const scene = (page: Page) => page.getByTestId('scene')
 const state = (page: Page) => scene(page).evaluate((element) => (element as Element).scene.state())
@@ -123,15 +125,126 @@ test('reduced motion shows a finished still, without WebGL', async ({ page }) =>
   expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0)
 })
 
-test('the page is complete when WebGL is missing', async ({ page }) => {
+const threeRequests = (page: Page) => {
+  const seen: string[] = []
+  page.on('request', (request) => /\/scene-[^/]+\.js/.test(request.url()) && seen.push(request.url()))
+  return seen
+}
+const drawnBy = (page: Page) => scene(page).getAttribute('data-drawn-by')
+/** Frames with these gaps in turn, for so many seconds, instead of the real ones. */
+const feed = (page: Page, gaps: number[], seconds: number) =>
+  scene(page).evaluate(
+    (element, { gaps, seconds }) => {
+      const { pace } = element as Element
+      pace.real = false
+      for (let i = 0, spent = 0; spent < seconds * 1000; spent += gaps[i++ % gaps.length]) pace.feed(gaps[i % gaps.length])
+    },
+    { gaps, seconds },
+  )
+const UNEVEN = [25, 33, 46, 33, 21, 42]
+
+test('without WebGL the lighter hero moves instead, and three.js is never loaded', async ({ page }) => {
   await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null // 2D as well: the sky falls back to plain night
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+      return /webgl/.test(kind) ? null : (original as (...all: unknown[]) => unknown).call(this, kind, ...rest)
+    } as typeof original
   })
-  await page.goto('./')
-  await page.waitForTimeout(2400)
-  await expect(scene(page)).toHaveAttribute('data-live', 'false')
+  const seen = threeRequests(page)
+  await openLive(page)
+  expect(await drawnBy(page)).toBe('flat')
+  expect(seen).toEqual([])
+  const picture = () => page.locator('.hero').screenshot()
+  const [before, first] = [await state(page), await picture()]
+  await page.waitForTimeout(900)
+  const after = await state(page)
+  expect((await picture()).equals(first)).toBe(false)
+  const moved = after.shifts.map((shift, row) => shift - before.shifts[row] - Math.round((shift - before.shifts[row]) / after.periods[row]) * after.periods[row])
+  for (let row = 0; row + 1 < moved.length; row++) expect(moved[row] * moved[row + 1]).toBeLessThan(0)
+  // It answers a click, and pauses like the other.
+  const llama = (await page.locator('.still-llama').boundingBox())!
+  await page.mouse.click(llama.x + llama.width / 2, llama.y + llama.height * 0.4)
+  await expect.poll(async () => (await state(page)).blink).toBeGreaterThan(0.5)
+  await footerSwitch(page, 'Pause motion').click()
+  const still = await state(page)
+  await page.waitForTimeout(300)
+  expect(await state(page)).toEqual(still)
+})
+
+test('a hero that stays slow hands over once, at the same moment, and this visit remembers', async ({ page }) => {
+  await openLive(page)
+  await feed(page, [16.7], 10)
+  expect([await drawnBy(page), (await state(page)).quality]).toEqual(['webgl', 0])
+  // One hitch is no pace, and neither is a moment of it.
+  await feed(page, [16.7, 16.7, 180, 16.7, 16.7], 0.24)
+  await feed(page, [16.7], 3)
+  expect([await drawnBy(page), (await state(page)).quality]).toEqual(['webgl', 0])
+
+  const before = await state(page)
+  await feed(page, UNEVEN, 12)
+  expect(await drawnBy(page)).toBe('flat')
+  const after = await state(page)
+  expect(after.time - before.time).toBeGreaterThanOrEqual(0)
+  expect(after.time - before.time).toBeLessThan(1)
+  // The old canvas goes, and with it its context.
   await expect(page.locator('canvas.hero-live')).toHaveCount(0)
-  await expect(page.locator('.hero-still')).toBeVisible()
+  await feed(page, [8], 5)
+  expect(await drawnBy(page)).toBe('flat')
+
+  const seen = threeRequests(page)
+  await page.reload()
+  await expect(scene(page)).toHaveAttribute('data-drawn-by', 'flat')
+  expect(seen).toEqual([])
+})
+
+test('a screen that shows thirty frames a second keeps the full hero, at full quality', async ({ page }) => {
+  await openLive(page)
+  await feed(page, [33.3, 33.4, 32.9, 33.6], 20)
+  expect([await drawnBy(page), (await state(page)).quality]).toEqual(['webgl', 0])
+})
+
+test('the judge of the pace', () => {
+  const run = (gaps: number[], seconds: number, steps = 2) => {
+    const judge = createJudge()
+    const said: string[] = []
+    for (let i = 0, spent = 0; spent < seconds * 1000; spent += gaps[i++ % gaps.length]) {
+      const verdict = judge.add(gaps[i % gaps.length])
+      if (verdict) said.push(verdict)
+      if (verdict === 'lower' && steps-- === 0) judge.exhausted()
+      if (verdict === 'slow') break
+    }
+    return said
+  }
+  const down = ['lower', 'lower', 'lower']
+  expect(run([4.2], 10)).toEqual([])
+  expect(run([16, 17, 17, 16, 33], 10)).toEqual([])
+  expect(run(UNEVEN, 1.1)).toEqual([]) // still warming up
+  expect(run(UNEVEN, 10)).toEqual([...down, 'slow'])
+  expect(run([33.3], 10)).toEqual([...down, 'full'])
+  // Even, but slower than any screen.
+  expect(run([70], 10)).toEqual([...down, 'slow'])
+  expect(run([400], 20)).toEqual([...down, 'slow'])
+  // A window that the browser holds back says nothing.
+  expect(run([1000], 30)).toEqual([])
+  // A weak card can look like a slow screen, until the best quality is tried again.
+  const judge = createJudge()
+  const at = (gaps: number[], seconds: number) => {
+    const said: string[] = []
+    for (let i = 0, spent = 0; spent < seconds * 1000; spent += gaps[i++ % gaps.length]) {
+      const verdict = judge.add(gaps[i % gaps.length])
+      if (verdict) said.push(verdict)
+      if (verdict === 'full') break
+    }
+    return said
+  }
+  at([33.3], 2.5)
+  judge.exhausted()
+  expect(at([33.3], 5)).toEqual(['full'])
+  expect(at([50, 66], 1.6)).toEqual(['lower'])
+  judge.exhausted()
+  expect(at([33.3], 10)).toEqual([])
+  // 43 frames a second cost quality, but not the scene.
+  expect(run([21, 25], 10)).toEqual(down)
 })
 
 test('the llama blinks when clicked and turns a little towards the pointer', async ({ page }) => {

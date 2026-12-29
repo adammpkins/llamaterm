@@ -39,6 +39,7 @@ import {
   PLUM,
   RIM,
   ripple,
+  type Ripple,
   SHEETS,
   travel,
   type Rgb,
@@ -58,6 +59,8 @@ export interface SceneHandle {
   poke(x: number, y: number): boolean
   /** Give up some quality. False when there is nothing left to give. */
   lower(): boolean
+  /** Back to the best quality: giving it up did not help. */
+  full(): void
   /** For tests and measurements. */
   state(): SceneState
   /** For tests: close the eyes now. */
@@ -73,6 +76,7 @@ export interface SceneState {
   blink: number
   turn: number
   quality: number
+  ripples: Ripple[]
 }
 
 const QUALITY = [
@@ -385,6 +389,7 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
     renderer.render(scene, camera)
   }
 
+  const shaded = new Set(materials.filter((material) => 'SHADOWS' in material.defines))
   function size() {
     const level = QUALITY[quality]
     const ratio = Math.min(window.devicePixelRatio, level.ratio)
@@ -396,8 +401,9 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
     })
     shared.pixels.value.set(ratio, canvas.width, canvas.height)
     for (const material of materials) {
-      if (!('SHADOWS' in material.defines) || level.shadows) continue
-      delete material.defines.SHADOWS
+      if (!shaded.has(material) || 'SHADOWS' in material.defines === level.shadows) continue
+      if (level.shadows) material.defines.SHADOWS = 1
+      else delete material.defines.SHADOWS
       material.needsUpdate = true
     }
   }
@@ -467,6 +473,10 @@ export function createScene(canvas: HTMLCanvasElement, first: StageLayout): Scen
         }
       }
       return false
+    },
+    full() {
+      quality = 0
+      size()
     },
     state: () => ({
       time,

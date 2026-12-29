@@ -165,7 +165,7 @@ export const DUSK = [
 export const DEEP = hex('#3a2478')
 export const NIGHT = { top: hex('#110c20'), bottom: hex('#1c1334') }
 
-const smooth = (low: number, high: number, value: number) => {
+export const smooth = (low: number, high: number, value: number) => {
   const t = clamp((value - low) / (high - low), 0, 1)
   return t * t * (3 - 2 * t)
 }
@@ -181,12 +181,14 @@ export function skyAt({ sky, glow, height }: StageLayout, x: number, y: number):
   return mix(mix(night, DEEP, smooth(0, 0.5, light)), dusk, smooth(0.1, 0.92, light))
 }
 
-/** The still's sky, small; the browser scales it up smoothly. */
+/** The still's sky: worked out small and scaled up once, so that showing it is a plain copy. */
 export function paintSky(canvas: HTMLCanvasElement, layout: StageLayout) {
-  const width = (canvas.width = Math.ceil(layout.width / 6))
-  const height = (canvas.height = Math.ceil(layout.height / 6))
-  const context = canvas.getContext('2d')
-  if (!context) return
+  const small = document.createElement('canvas')
+  const width = (small.width = Math.ceil(layout.width / 6))
+  const height = (small.height = Math.ceil(layout.height / 6))
+  const context = small.getContext('2d')
+  const large = canvas.getContext('2d')
+  if (!context || !large) return
   const image = context.createImageData(width, height)
   for (let row = 0, i = 0; row < height; row++) {
     for (let column = 0; column < width; column++, i += 4) {
@@ -198,11 +200,17 @@ export function paintSky(canvas: HTMLCanvasElement, layout: StageLayout) {
     }
   }
   context.putImageData(image, 0, 0)
+  canvas.width = Math.round(layout.width * Math.min(2, window.devicePixelRatio))
+  canvas.height = Math.round(layout.height * Math.min(2, window.devicePixelRatio))
+  large.imageSmoothingQuality = 'high'
+  large.drawImage(small, 0, 0, canvas.width, canvas.height)
 }
 
+/** What shade() adds halfway. */
+export const VIOLET: Rgb = [13, -51, 66]
 /** Between night and light a colour stays violet instead of turning grey. */
 export const shade = (dim: Rgb, lit: Rgb, light: number) =>
-  mix(dim, lit, light).map((value, i) => clamp(value + light * (1 - light) * [13, -51, 66][i], 0, 255)) as Rgb
+  mix(dim, lit, light).map((value, i) => clamp(value + light * (1 - light) * VIOLET[i], 0, 255)) as Rgb
 
 /** How far a wave's upper edge turns to the light, 0..1; must match facing() in shaders.ts. */
 export function facing(layout: StageLayout, x: number, slope: number) {
