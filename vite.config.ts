@@ -11,7 +11,7 @@ const preloadFonts: Plugin = {
     order: 'post',
     handler: (_html, context) =>
       Object.keys(context.bundle ?? {})
-        .filter((file) => /-latin-wght-normal-.*\.woff2$/.test(file))
+        .filter((file) => /(-latin-wght-normal|\/Woolhem)-.*\.woff2$/.test(file))
         .map((file) => ({
           tag: 'link',
           attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/llamaterm/${file}`, crossorigin: '' },

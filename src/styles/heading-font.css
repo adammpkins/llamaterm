@@ -1,0 +1,45 @@
+/*
+ * The heading font, and everything that depends on it. Nothing else names it.
+ *
+ * Woolhem is Caprasimo with the llama's ears, lids and curls (its licence lies
+ * beside the file and is linked from the About page). It has one weight, so
+ * nothing here may ask for bold or italic. Its details close up below about
+ * 20 px: small headings, navigation and buttons use Inter.
+ */
+@font-face {
+  font-family: 'Woolhem';
+  src: url('../assets/fonts/Woolhem.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Stands in until the font is there, with the same widths and line boxes
+   (measured on this site's headings), so nothing moves when it arrives. */
+@font-face {
+  font-family: 'Woolhem Fallback';
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  size-adjust: 99.4%;
+  ascent-override: 92.4%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-display: 'Woolhem', 'Woolhem Fallback', Georgia, serif;
+  --heading-weight: 400;
+  --heading-tracking: -0.01em;
+
+  /* size / line height */
+  --heading-hero: clamp(2.375rem, 1.6rem + 3.2vw, 4.25rem);
+  --heading-hero-leading: 1.04;
+  --heading-page: clamp(2.25rem, 1.75rem + 2vw, 3.25rem);
+  --heading-page-leading: 1.05;
+  --heading-section: clamp(1.75rem, 1.45rem + 1.4vw, 2.5rem);
+  --heading-section-leading: 1.1;
+  --heading-moment: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+
+  /* Small headings, in the body font */
+  --heading-sub: 1.125rem;
+  --heading-sub-leading: 1.4;
+  --heading-sub-weight: 600;
+}

@@ -1,0 +1,10 @@
+/*
+ * Heavy Lids, the font whose round letters can close their eyes. Only for two
+ * small treats: the page that is not there, and ":llama:" typed in the search.
+ * Browsers fetch it when one of them is shown, never before.
+ */
+@font-face {
+  font-family: 'Heavy Lids Dusk';
+  src: url('../assets/fonts/HeavyLidsDusk.woff2') format('woff2');
+  font-display: block;
+}
