@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { REPO } from '@/content/site'
+import { REPO, VERSION } from '@/content/site'
 import FooterWaves from './FooterWaves.vue'
 import Logo from './Logo.vue'
 import MotionSwitch from './MotionSwitch.vue'
@@ -20,7 +20,7 @@ const home = computed(() => route.matched.length > 0 && route.path === '/')
         <div>
           <div class="brand"><Logo size="72px" /><Wordmark /></div>
           <p class="mt-4 text-sm text-muted-foreground">An open source assistant for your terminal.</p>
-          <p class="mt-1 text-sm text-muted-foreground">Version 2.1.0, MIT License.</p>
+          <p class="mt-1 text-sm text-muted-foreground">Version {{ VERSION }}, MIT License.</p>
           <MotionSwitch class="footer-link mt-1 text-sm" />
         </div>
         <div class="flex gap-16 text-sm sm:gap-20">
