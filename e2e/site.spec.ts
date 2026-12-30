@@ -94,12 +94,12 @@ test('install tabs work by keyboard and the copy button copies the shown command
   expect(copied.replace(/\r\n/g, '\n')).toBe(expected('linux', 'amd64'))
 })
 
-const BASE = 'https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.2.0'
+const BASE = 'https://github.com/adammpkins/llama-terminal-completion/releases/download/v2.4.0'
 function expected(system: 'windows' | 'darwin' | 'linux', arch: 'amd64' | 'arm64') {
-  const file = `llama-terminal-completion_2.2.0_${system}_${arch}`
+  const file = `llama-terminal-completion_2.4.0_${system}_${arch}`
   return system === 'windows'
-    ? `$r = "${BASE}"\nInvoke-WebRequest "$r/${file}.zip" -OutFile lt.zip\nExpand-Archive lt.zip -DestinationPath lt\n.\\lt\\lt.exe version`
-    : `r=${BASE}\ncurl -fsSL "$r/${file}.tar.gz" | tar -xzf - lt\n./lt version`
+    ? `$r = "${BASE}"\nInvoke-WebRequest "$r/${file}.zip" -OutFile lt.zip\nExpand-Archive lt.zip -DestinationPath lt\n.\\lt\\bin\\lt.exe version`
+    : `r=${BASE}\nmkdir -p lt && curl -fsSL "$r/${file}.tar.gz" | tar -xzf - -C lt\n./lt/bin/lt version`
 }
 
 test('every system and processor copies its own release command', async ({ page, context }) => {
@@ -233,8 +233,8 @@ test('docs search finds the sections for what is new', async ({ page }) => {
 
 test('the version is the same wherever the site says it', async ({ page }) => {
   await page.goto('docs')
-  await expect(page.getByText('For LlamaTerm 2.2.0.')).toBeVisible()
-  await expect(page.getByText('Version 2.2.0, MIT License.')).toBeVisible()
+  await expect(page.getByText('For LlamaTerm 2.4.0.')).toBeVisible()
+  await expect(page.getByText('Version 2.4.0, MIT License.')).toBeVisible()
   await expect(page.getByRole('contentinfo').getByText('since 2023')).toBeVisible()
   await expect(page.locator('article')).not.toContainText('{{')
 })
