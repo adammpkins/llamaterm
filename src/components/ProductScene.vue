@@ -3,7 +3,7 @@ import { Undo2 } from '@lucide/vue'
 import GlassSurface from './GlassSurface.vue'
 
 // A terminal on glass over the file it is about. The terminal text is what
-// lt 2.4.0 printed for this example; only the dimmed lines are cut short.
+// lt 2.5.0 printed for this example; only the dimmed lines are cut short.
 const props = defineProps<{ kind: 'ask' | 'undo' }>()
 
 type Tone = 'prompt' | 'tool' | 'minus' | 'plus' | 'muted' | 'done'
