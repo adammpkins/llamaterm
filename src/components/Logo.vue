@@ -9,7 +9,8 @@ const { size = '(width < 48rem) 42px, 48px' } = defineProps<{ size?: string }>()
 </script>
 
 <template>
-  <img :src="sources[0].url" :srcset="srcset" :sizes="size" alt="" width="48" height="48" class="mark" />
+  <!-- As an object, or Vue sets sizes a second time when it takes the page over and the browser picks the file again. -->
+  <img :src="sources[0].url" :srcset="srcset" v-bind="{ sizes: size }" alt="" width="48" height="48" class="mark" />
 </template>
 
 <style scoped>

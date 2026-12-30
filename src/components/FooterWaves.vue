@@ -132,7 +132,7 @@ watch(reduced, (calm) => {
   finale?.sleep()
   draw()
 })
-useEventListener(window, ['pointermove', 'pointerdown'], (event: PointerEvent) => props.word && running.value && (pointer = event), { passive: true })
+useEventListener(['pointermove', 'pointerdown'], (event: PointerEvent) => props.word && running.value && (pointer = event), { passive: true })
 </script>
 
 <template>

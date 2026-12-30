@@ -5,20 +5,21 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { REPO } from '@/content/site'
+import { hydrated } from '@/lib/hydrated'
 import DocsSearch from './DocsSearch.vue'
 import Logo from './Logo.vue'
 import Wordmark from './Wordmark.vue'
 
 const links = [
   { to: '/', label: 'Home' },
-  { to: '/docs', label: 'Docs' },
-  { to: '/about', label: 'About' },
+  { to: '/docs/', label: 'Docs' },
+  { to: '/about/', label: 'About' },
 ]
 
 const route = useRoute()
 const open = ref(false)
 const { y } = useWindowScroll()
-const scrolled = computed(() => y.value > 8)
+const scrolled = computed(() => hydrated.value && y.value > 8)
 watch(() => route.fullPath, () => (open.value = false))
 </script>
 

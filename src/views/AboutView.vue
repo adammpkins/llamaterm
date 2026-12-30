@@ -40,7 +40,7 @@ import { REPO } from '@/content/site'
         <h2 class="mt-12">Open source</h2>
         <p>
           LlamaTerm is written in Go and released under the MIT License. The
-          <a :href="REPO">source is on GitHub</a>, and the <RouterLink to="/docs">documentation</RouterLink> covers the
+          <a :href="REPO">source is on GitHub</a>, and the <RouterLink to="/docs/">documentation</RouterLink> covers the
           commands.
         </p>
         <p>

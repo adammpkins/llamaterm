@@ -8,8 +8,7 @@ import MotionSwitch from './MotionSwitch.vue'
 import Wordmark from './Wordmark.vue'
 
 const route = useRoute()
-// Until the router knows the page, its path is "/" everywhere.
-const home = computed(() => route.matched.length > 0 && route.path === '/')
+const home = computed(() => route.path === '/')
 </script>
 
 <template>
@@ -27,14 +26,14 @@ const home = computed(() => route.matched.length > 0 && route.path === '/')
           <nav aria-labelledby="footer-product">
             <p id="footer-product" class="font-semibold">Product</p>
             <ul class="mt-2">
-              <li><RouterLink to="/docs" class="footer-link">Docs</RouterLink></li>
+              <li><RouterLink to="/docs/" class="footer-link">Docs</RouterLink></li>
               <li><a :href="`${REPO}/releases`" class="footer-link">Releases</a></li>
             </ul>
           </nav>
           <nav aria-labelledby="footer-project">
             <p id="footer-project" class="font-semibold">Project</p>
             <ul class="mt-2">
-              <li><RouterLink to="/about" class="footer-link">About</RouterLink></li>
+              <li><RouterLink to="/about/" class="footer-link">About</RouterLink></li>
               <li><a :href="REPO" class="footer-link">Source</a></li>
               <li><a :href="`${REPO}/issues`" class="footer-link">Issues</a></li>
             </ul>

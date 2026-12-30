@@ -16,7 +16,7 @@ const props = defineProps<{ code: string; lang?: string; label?: string; wrap?: 
       class="min-w-0 flex-1 overflow-x-auto px-2 py-1.5 text-[0.8125rem] leading-6"
       :class="{ 'whitespace-pre-wrap break-words': props.wrap }"
       style="color: var(--terminal-fg)"
-    ><code>{{ props.code }}</code></pre>
+    ><code :class="props.lang && `language-${props.lang}`">{{ props.code }}</code></pre>
     <CopyButton :text="props.code" :label="`Copy ${props.label ?? 'code'}`" />
   </div>
 </template>

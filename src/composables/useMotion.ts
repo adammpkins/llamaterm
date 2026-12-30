@@ -4,7 +4,7 @@ import { useReducedMotion } from './useReducedMotion'
 
 const paused = useLocalStorage('lt-motion-paused', false)
 // Style sheets and reveals stop for it too.
-watchEffect(() => document.documentElement.toggleAttribute('data-motion-paused', paused.value))
+if (!import.meta.env.SSR) watchEffect(() => document.documentElement.toggleAttribute('data-motion-paused', paused.value))
 
 /** Whether things may move on their own. Answers to a press or a pointer always do. */
 export function useMotion() {
