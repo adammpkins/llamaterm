@@ -19,14 +19,14 @@ const moments = [
     title: 'An agent that asks first',
     text: 'lt agent reads, searches and writes files, runs commands and searches the web. Writing and running ask first, and you can accept just part of a change.',
     more: 'How the agent works',
-    to: '/docs#agent',
+    to: '/docs/#agent',
   },
   {
     kind: 'undo',
     title: 'And a way back',
     text: 'The state before each turn that changes files is kept. Your own hooks can block a tool call, and every call goes in an audit log.',
     more: 'Undo and checkpoints',
-    to: '/docs#undo',
+    to: '/docs/#undo',
   },
 ] as const
 
@@ -35,25 +35,25 @@ const features = [
     title: 'Ask, or get a command',
     text: 'Ask questions, pipe in logs, explain a file or fix an error. lt cmd writes a shell command, asks before running it and warns about dangerous ones.',
     code: 'lt cmd "compress all images in this folder"',
-    to: '/docs#getting-started',
+    to: '/docs/#getting-started',
   },
   {
     title: 'Your model, your server',
     text: 'Ollama by default, or any OpenAI-compatible API. lt setup gets a model running, lt doctor checks it and lt swarm asks several at once.',
     code: 'lt --base-url http://localhost:1234/v1 ask "Hello"',
-    to: '/docs#supported-providers',
+    to: '/docs/#supported-providers',
   },
   {
     title: 'Context when you need it',
     text: 'Project memory, named sessions, roles, @file and @url references, your own documents, images and MCP tools.',
     code: 'lt ask --rag handbook "what\'s the retry policy?"',
-    to: '/docs#retrieval-rag',
+    to: '/docs/#retrieval-rag',
   },
   {
     title: 'One binary, in your shell',
     text: 'A single Go binary for Windows, macOS and Linux. A Ctrl-G widget turns what you typed into a command in bash, zsh or fish.',
     code: 'source <(lt widget zsh)',
-    to: '/docs#shell-widget',
+    to: '/docs/#shell-widget',
   },
 ]
 </script>
@@ -73,7 +73,7 @@ const features = [
                it. So the order on screen is also the one of the keyboard and of readers. -->
           <div class="hero-buttons mt-5 flex flex-wrap gap-3">
             <Button as-child size="lg" class="font-semibold">
-              <RouterLink to="/docs#getting-started">Get started</RouterLink>
+              <RouterLink to="/docs/#getting-started">Get started</RouterLink>
             </Button>
             <Button as-child size="lg" variant="secondary" class="font-semibold">
               <a :href="REPO">View on GitHub</a>
@@ -82,7 +82,7 @@ const features = [
           <InstallTabs class="hero-install mt-5" />
           <div class="hero-buttons-after mt-5 flex flex-wrap gap-3">
             <Button as-child size="lg" class="font-semibold">
-              <RouterLink to="/docs#getting-started">Get started</RouterLink>
+              <RouterLink to="/docs/#getting-started">Get started</RouterLink>
             </Button>
             <Button as-child size="lg" variant="secondary" class="font-semibold">
               <a :href="REPO">View on GitHub</a>
@@ -138,10 +138,10 @@ const features = [
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <Button as-child size="lg" class="font-semibold">
-              <RouterLink to="/docs#installation">Install LlamaTerm</RouterLink>
+              <RouterLink to="/docs/#installation">Install LlamaTerm</RouterLink>
             </Button>
             <Button as-child size="lg" variant="secondary" class="font-semibold">
-              <RouterLink to="/docs">Read the docs</RouterLink>
+              <RouterLink to="/docs/">Read the docs</RouterLink>
             </Button>
           </div>
         </div>

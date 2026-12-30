@@ -85,8 +85,6 @@ function blur(values: Float32Array, width: number, height: number, sigma: number
   for (let x = 0; x < width; x++) run(x, width, height)
 }
 
-const outline = new Path2D(`M${OUTLINE.replaceAll(' ', 'L')}Z`)
-
 /** One of the two pictures of water. */
 interface Pane {
   context: CanvasRenderingContext2D
@@ -119,6 +117,7 @@ interface Neck { from: number; to: number; pad: number; width: number; height: n
 const PROFILES = SHEETS.map((sheet) => Float32Array.from({ length: PROFILE_STEPS + 1 }, (_, i) => profile((2 * Math.PI * i) / PROFILE_STEPS, sheet.phase)))
 
 export function createFlat(parts: FlatParts, first: StageLayout): FlatHandle {
+  const outline = new Path2D(`M${OUTLINE.replaceAll(' ', 'L')}Z`)
   let layout = first
   let running = false
   let quality = 0

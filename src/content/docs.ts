@@ -2,7 +2,7 @@ import { marked, type Token, type Tokens } from 'marked'
 import raw from './docs.md?raw'
 import { VERSION } from './site'
 
-const source = raw.replaceAll('{{version}}', VERSION)
+export const source = raw.replaceAll('{{version}}', VERSION).replace(/\r\n/g, '\n')
 
 export type Block = { kind: 'html'; html: string } | { kind: 'code'; code: string; lang: string }
 
@@ -35,7 +35,7 @@ function toBlock(token: Token, title: string): Block {
 
 export const sections: Section[] = []
 
-for (const token of marked.lexer(source.replace(/\r\n/g, '\n'))) {
+for (const token of marked.lexer(source)) {
   if (token.type === 'heading') {
     const heading = token as Tokens.Heading
     sections.push({ id: slug(heading.text), title: heading.text, depth: heading.depth, blocks: [], text: '' })

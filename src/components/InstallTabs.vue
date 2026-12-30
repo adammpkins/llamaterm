@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { installs, RELEASES, type Install, type Os } from '@/content/install'
+import { hydrated } from '@/lib/hydrated'
 import CommandText from './CommandText.vue'
 import CopyButton from './CopyButton.vue'
 
-function detect(): Os {
-  const agent = navigator.userAgent
-  if (/Windows/i.test(agent)) return 'windows'
-  if (/Mac OS|Macintosh/i.test(agent)) return 'macos'
-  return 'linux'
-}
+// Written into <html> by index.html; until this component runs, the style below uses it.
+const detect = () => (document.documentElement.dataset.os ?? 'windows') as Os
 
-const os = ref<Os>(detect())
+const os = ref<Os>(hydrated.value ? detect() : 'windows')
+onMounted(() => (os.value = detect()))
 const arch = reactive(Object.fromEntries(installs.map((item) => [item.os, item.arches[0].id])) as Record<Os, string>)
 
 const command = (item: Install) => item.arches.find((option) => option.id === arch[item.os])!.command
@@ -21,12 +19,13 @@ const pieces = (text: string) => text.split(/(?<=[^/]\/)(?!\/)|(?<=_)/)
 </script>
 
 <template>
-  <TabsRoot v-model="os" class="min-w-0">
+  <TabsRoot v-model="os" class="min-w-0" :data-waiting="hydrated ? undefined : ''">
     <TabsList class="relative flex gap-1" aria-label="Install command by operating system">
       <TabsTrigger
         v-for="item in installs"
         :key="item.os"
         :value="item.os"
+        :data-for="item.os"
         class="rounded-t-md px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground"
       >
         {{ item.label }}
@@ -40,6 +39,7 @@ const pieces = (text: string) => text.split(/(?<=[^/]\/)(?!\/)|(?<=_)/)
         v-for="item in installs"
         :key="item.os"
         :value="item.os"
+        :data-for="item.os"
         force-mount
         class="col-start-1 row-start-1 flex min-w-0 flex-col data-[state=inactive]:invisible"
       >
@@ -91,5 +91,33 @@ const pieces = (text: string) => text.split(/(?<=[^/]\/)(?!\/)|(?<=_)/)
   width: var(--reka-tabs-indicator-size);
   transform: translateX(var(--reka-tabs-indicator-position));
   transition: transform var(--duration-base) var(--ease-standard);
+}
+
+/* The file shows Windows; on another system its own tab, before the script is there. */
+:global(html[data-os] [data-waiting] [role='tab']) {
+  color: var(--muted-foreground);
+}
+
+:global(html[data-os] [data-waiting] [role='tabpanel']) {
+  visibility: hidden;
+}
+
+:global(html[data-os='macos'] [data-waiting] [role='tab'][data-for='macos']),
+:global(html[data-os='linux'] [data-waiting] [role='tab'][data-for='linux']) {
+  color: var(--foreground);
+}
+
+:global(html[data-os='macos'] [data-waiting] [role='tabpanel'][data-for='macos']),
+:global(html[data-os='linux'] [data-waiting] [role='tabpanel'][data-for='linux']) {
+  visibility: visible;
+}
+
+/* Without a script the tabs cannot be switched: every system's command, one below the other. */
+@media (scripting: none) {
+  [role='tabpanel'] {
+    grid-row: auto;
+    margin-bottom: 0.75rem;
+    visibility: visible;
+  }
 }
 </style>

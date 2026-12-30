@@ -12,7 +12,7 @@ npm ci
 npm run dev          # http://localhost:5173/llamaterm/
 npm run build        # type check and build into dist/
 npm run typecheck
-npm run preview      # serve the build
+npm run preview      # serve the build as GitHub Pages does
 
 npx playwright install chromium   # once
 npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to change)
@@ -37,8 +37,12 @@ npm run test:e2e                  # builds, then tests on port 4317 (E2E_PORT to
 | Docs text | `src/content/docs.md` |
 | Demo scripts | `src/content/scenarios.ts` |
 | Install commands | `src/content/install.ts` |
+| Titles, descriptions, link previews and structured data of the pages | `src/content/pages.ts` |
+| `llms.txt`, `llms-full.txt`, `docs.md` and `sitemap.xml` | made by the build from the content above: `src/content/plain.ts` |
+| Writing each page into its own HTML file | `build/prerender.ts` with `src/entry-server.ts` |
+| The picture in link previews | `public/share-card.jpg`, drawn from the site by `scripts/share-card.mjs` (`og-image.png` is the old one, kept for old previews) |
 
 Nothing is loaded from another host: fonts, scripts and pictures come from npm or this repo through the build, and a
 test fails on any foreign request.
 
-Pushing to `main` deploys. Pull requests are built but not deployed.
+Pushing to `main` deploys, once the tests in `e2e/pages.spec.ts` have passed. Pull requests are built and tested but not deployed.

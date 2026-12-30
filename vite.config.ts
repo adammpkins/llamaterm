@@ -2,6 +2,8 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
+import { pagesPreview } from './build/pages-preview.ts'
+import { prerender } from './build/prerender.ts'
 
 // Fonts fetched alongside the script are there for the first paint, so text
 // does not reflow when they arrive.
@@ -22,7 +24,9 @@ const preloadFonts: Plugin = {
 
 export default defineConfig({
   base: '/llamaterm/',
-  plugins: [vue(), tailwindcss(), preloadFonts],
+  plugins: [vue(), tailwindcss(), preloadFonts, prerender(), pagesPreview()],
+  // The tests want to hear about every difference between a page's file and the live page.
+  define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: !!process.env.HYDRATION_DETAILS },
   // three.js is the large chunk; it is only fetched after the first paint.
   build: { chunkSizeWarningLimit: 600 },
   resolve: {

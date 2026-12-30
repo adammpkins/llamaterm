@@ -6,7 +6,7 @@ import { type Component, computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useMotion } from '@/composables/useMotion'
-import { search } from '@/content/docs'
+import { hydrated } from '@/lib/hydrated'
 import CommandText from './CommandText.vue'
 
 const router = useRouter()
@@ -19,14 +19,27 @@ const origin = ref({ '--from-x': '0px', '--from-y': '0px' })
 const TypedLlama = shallowRef<Component>()
 const failed = ref(false)
 const typedLlama = computed(() => !failed.value && query.value.trim().toLowerCase() === ':llama:')
-const results = computed(() => (typedLlama.value ? [] : search(query.value)))
+const results = computed(() => (typedLlama.value || !docs.value ? [] : docs.value.search(query.value)))
 const frame = ref<HTMLElement>()
+// The text of the docs, fetched when somebody is about to search.
+const docs = shallowRef<typeof import('@/content/docs')>()
+const unavailable = ref(false)
+async function fetchDocs() {
+  if (docs.value) return
+  try {
+    docs.value = await import('@/content/docs')
+    unavailable.value = false
+  } catch {
+    unavailable.value = true
+  }
+}
 let returnTo: HTMLElement | null = null
 let navigated = false
 
-const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'
+const shortcut = computed(() => (hydrated.value && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'))
 
 function show() {
+  fetchDocs()
   const box = trigger.value!.getBoundingClientRect()
   origin.value = {
     '--from-x': `${box.left + box.width / 2 - window.innerWidth / 2}px`,
@@ -37,7 +50,9 @@ function show() {
   open.value = true
 }
 
-useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+useEventListener('keydown', (event: KeyboardEvent) => {
+  // The first half of the shortcut.
+  if (event.key === 'Control' || event.key === 'Meta') fetchDocs()
   if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return
   event.preventDefault()
   if (open.value) open.value = false
@@ -76,7 +91,7 @@ watch(typedLlama, async (typed) => {
 function go(id: string) {
   navigated = true
   open.value = false
-  router.push({ path: '/docs', hash: `#${id}` })
+  router.push({ path: '/docs/', hash: `#${id}` })
 }
 
 function restoreFocus(event: Event) {
@@ -93,6 +108,8 @@ function restoreFocus(event: Event) {
     class="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground md:-mr-2"
     :aria-label="`Search the docs, ${shortcut}`"
     aria-keyshortcuts="Control+K Meta+K"
+    @pointerenter="fetchDocs"
+    @focus="fetchDocs"
     @click="show"
   >
     <Search class="size-4" aria-hidden="true" />
@@ -129,8 +146,8 @@ function restoreFocus(event: Event) {
           </ListboxItem>
         </ListboxContent>
         <div v-if="typedLlama" ref="frame" class="h-32 overflow-hidden sm:h-40"><component :is="TypedLlama" v-if="TypedLlama" /></div>
-        <p v-else-if="!results.length" class="px-3 py-4 text-sm text-muted-foreground" role="status">
-          Nothing matches “{{ query }}”.
+        <p v-else-if="unavailable || (docs && !results.length)" class="px-3 py-4 text-sm text-muted-foreground" role="status">
+          {{ unavailable ? 'The search could not be loaded.' : `Nothing matches “${query}”.` }}
         </p>
         <span class="sr-only" aria-live="polite">{{ typedLlama ? 'A llama. It is not amused.' : '' }}</span>
       </ListboxRoot>

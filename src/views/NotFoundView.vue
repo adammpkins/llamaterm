@@ -3,6 +3,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import missing from '@/assets/lids/missing.json'
 import LidsWord from '@/components/LidsWord.vue'
 import { Button } from '@/components/ui/button'
+import { hydrated } from '@/lib/hydrated'
 import { smooth, type Word } from '@/lib/lids'
 
 const route = useRoute()
@@ -23,10 +24,10 @@ function nod(seconds: number) {
     <div class="shell">
       <p class="asleep"><span class="sr-only">404</span><LidsWord :word="missing as unknown as Word" :seconds="4.6" :play="nod" /></p>
       <h1 class="mt-4">Page not found</h1>
-      <p class="mt-3 break-all text-muted-foreground">There is nothing at <code>{{ route.path }}</code>.</p>
+      <p class="mt-3 break-all text-muted-foreground">There is nothing at <code v-if="hydrated">{{ route.path }}</code><template v-else>this address</template>.</p>
       <div class="mt-6 flex flex-wrap gap-3">
         <Button as-child size="lg"><RouterLink to="/">Go home</RouterLink></Button>
-        <Button as-child size="lg" variant="secondary"><RouterLink to="/docs">Read the docs</RouterLink></Button>
+        <Button as-child size="lg" variant="secondary"><RouterLink to="/docs/">Read the docs</RouterLink></Button>
       </div>
     </div>
   </section>

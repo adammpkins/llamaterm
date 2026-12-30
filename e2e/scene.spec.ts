@@ -515,7 +515,7 @@ test('the last word dozes off from left to right, wakes near the pointer and doz
   await page.waitForTimeout(500)
   expect(await still()).toBe(before)
   await page.getByRole('link', { name: 'Install LlamaTerm' }).click()
-  await expect(page).toHaveURL(/docs#installation$/)
+  await expect(page).toHaveURL(/docs\/#installation$/)
   await expect(page.locator('.finale')).toHaveCount(0)
 })
 

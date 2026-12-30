@@ -23,5 +23,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/llamaterm/`,
     reuseExistingServer: false,
     timeout: 120_000,
+    env: { HYDRATION_DETAILS: '1' },
   },
 })
