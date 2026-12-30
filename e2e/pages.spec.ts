@@ -157,6 +157,9 @@ test.describe('without JavaScript', () => {
     const boxes = await page.getByRole('tabpanel').evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()))
     expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom)
     expect(boxes[2].top).toBeGreaterThanOrEqual(boxes[1].bottom)
+    // The whole folder is code, not only its first two letters.
+    for (const [i, folder] of ['lt\\bin', 'lt/bin', 'lt/bin'].entries())
+      await expect(page.getByRole('tabpanel').nth(i).getByText(folder, { exact: true })).toHaveJSProperty('tagName', 'CODE')
   })
 
   for (const path of ['no-such-page', 'docs/no-such-page', 'assets/', 'about.html']) {
