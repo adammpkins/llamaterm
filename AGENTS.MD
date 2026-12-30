@@ -16,6 +16,15 @@ Vue 3 and TypeScript, Vite, Tailwind CSS 4 (`@tailwindcss/vite`), shadcn-vue com
 - The version is set in `package.json` only (run `npm version --no-git-tag-version X.Y.Z`); `docs.md` writes it as `{{version}}`. For a new release also update the two literals in `e2e/site.spec.ts`, and check the prompts in `scenarios.ts` and `ProductScene.vue` against the new binary.
 - `lt` in text is always in a code span; a test checks this.
 
+## Pages, search engines and assistants
+
+- The build writes every page as a complete HTML file (`build/prerender.ts`), because most readers that are not people run no JavaScript. Addresses end in a slash (`/docs/`): GitHub Pages redirects without it. Links inside the site use the slash too.
+- In the browser Vue takes the file's page over, so the first rendering must be the same for everybody. Anything that depends on the visitor (system, stored settings, media queries, scroll position, the `#part` of the address) waits for `hydrated` (`src/lib/hydrated.ts`) or `onMounted`. No `window` or `document` while a component is set up or a module loads.
+- A new page needs an entry in `src/content/pages.ts` (title up to 60 characters, description up to 160), a route in `src/router/index.ts` and a line in `e2e/pages.spec.ts`. The sitemap follows by itself.
+- Structured data says only what the site says: no ratings, reviews or user numbers. Nothing is shown to crawlers that people do not get.
+- `llms.txt`, `llms-full.txt`, `docs.md` and `sitemap.xml` come out of the build; never write them by hand.
+- After changing the look of the hero, draw the share card again: `npm run build && node scripts/share-card.mjs`. A changed card needs a new file name.
+
 ## Design
 
 - Colours, blur, radius, borders, shadows, fonts and motion values come from `src/styles/tokens.css`.
@@ -37,6 +46,6 @@ npx playwright install chromium   # once
 npm run test:e2e                  # own build in .e2e-dist; port 4317, or set E2E_PORT (and E2E_OUT for a second run at once)
 ```
 
-The tests are in `e2e/` (`site`, `scene`, `contrast`): routes, keyboard use, accessibility scans, no sideways scrolling, fonts, no foreign requests. Run them after any change, text included.
+The tests are in `e2e/` (`site`, `scene`, `contrast`, and `pages` for what the files say without JavaScript): routes, keyboard use, accessibility scans, no sideways scrolling, fonts, no foreign requests. Run them after any change, text included.
 
-Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`, which also copies `index.html` to `404.html`). Pull requests are built but not deployed.
+Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`), after the `pages` tests have passed. Pull requests are built and tested the same way but not deployed.
