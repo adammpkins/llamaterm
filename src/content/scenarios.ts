@@ -1,5 +1,5 @@
 // Scripted examples. Commands come from the README; prompts and status lines
-// follow what lt 2.2.0 prints; model answers are made up and labelled as such.
+// follow what lt 2.4.0 prints; model answers are made up and labelled as such.
 export type Tone = 'out' | 'muted' | 'tool' | 'warning'
 
 export type Step =
