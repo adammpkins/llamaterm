@@ -1,6 +1,6 @@
 import { REPO, VERSION } from './site'
 
-// Asset names verified against the v2.4.0 release.
+// Asset names verified against the v2.5.0 release.
 export const RELEASES = `${REPO}/releases/tag/v${VERSION}`
 const DOWNLOAD = `${REPO}/releases/download/v${VERSION}`
 const ASSET = `llama-terminal-completion_${VERSION}`
