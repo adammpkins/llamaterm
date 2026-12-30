@@ -25,7 +25,14 @@ router.afterEach((to, from) => {
 })
 
 const app = (written ? createSSRApp : createApp)(App).use(router).directive('reveal', reveal)
-router.isReady().then(() => {
+// The page in the file is complete, so the browser shows it before Vue starts to work.
+// A tab in the background draws nothing and does not wait.
+const shown = new Promise<void>((resolve) => {
+  if (written && !document.hidden) requestAnimationFrame(() => setTimeout(resolve))
+  else resolve()
+})
+
+Promise.all([router.isReady(), shown]).then(() => {
   app.mount(root)
   hydrated.value = true
 })
