@@ -117,6 +117,8 @@ model: gpt-4o-mini
 api_key: sk-...
 ```
 
+If your key already lives in a variable of another name, put `api_key_env: MY_KEY` in the file instead of `api_key`. Only `LT_API_KEY` and `--api-key` win over it, and `OPENAI_API_KEY` is not used then.
+
 ### Settings
 
 These are the settings and their defaults:
@@ -345,7 +347,7 @@ lt agent --yes "list the Go files under internal and summarize them"
 lt do --tools read_file,run_command "find and explain the failing test"
 ```
 
-The built-in tools are `read_file`, `list_dir`, `grep`, `glob`, `todo_write`, `write_file`, `edit_file`, `run_command`, `web_fetch` and `web_search`, plus `delegate_task` for subagents, `rag_search` with `--rag`, and `remember` and `recall` for project notes. Long files are read in parts, long command output is shortened in the middle, and a command is stopped after 2 minutes unless the model asks for more (10 at most).
+The built-in tools are `read_file`, `list_dir`, `grep`, `glob`, `todo_write`, `write_file`, `edit_file`, `run_command`, `web_fetch` and `web_search`, plus `delegate_task` for subagents, `rag_search` with `--rag`, and `remember` and `recall` for project notes. `grep` and `glob` leave out files that git ignores unless the model asks for them. Long files are read in parts, long command output is shortened in the middle, and a command is stopped after 2 minutes unless the model asks for more (10 at most).
 
 Writing files and running commands ask first, and a dangerous-looking command gets a warning. `--yes`, or `confirm_commands: false`, skips both. Control characters in a command or a file change are shown as codes such as `\x1b` where you approve it. File tools stay inside the working directory unless you pass `--allow-outside`; shell commands are not confined. Every tool call is recorded in `agent-audit.jsonl` in the config folder.
 
@@ -407,7 +409,16 @@ lt conjure slug "turn each line into a web address part: Crème Brûlée -> crem
 echo "Hello World" | lt conjure run slug
 ```
 
-Your model writes the command twice, `lt` tries both versions on several inputs, and shows you what comes out. Where the two disagree you are asked to look closely. Answer `y` to keep the command, type a number to correct one result, or `t` to say what is wrong. The results you approve stay with the command as its examples: `lt conjure fix slug "keep dots"` shows you every one of them that a change affects.
+Your model writes the command twice, `lt` tries both versions on several inputs, and shows you what comes out. Where the two disagree you are asked to look closely, and `lt` asks which one is right before it saves. Answer `y` to keep the command, type a number to correct one result, or `t` to say what is wrong. The results you approve stay with the command as its examples: `lt conjure fix slug "keep dots"` shows you every one of them that a change affects.
+
+Show it the real thing if you can. The command is then made for the text you have, and the first result you check is the one for that text:
+
+```bash
+lt conjure errors "count the errors per component" < app.log   # a pipe works too
+lt conjure artists "listening time per artist" --sample music.json
+```
+
+In PowerShell, use `--sample` or a pipe (`Get-Content app.log | lt conjure ...`). When your wish is about a file in the current folder, `lt` offers it as a sample and asks first. The first lines of a sample (at most 2,000 bytes) go to the model you use, and for a table also the names of the columns and the shapes of their values, such as `9.9` for a number. Results for your own text can go there too when a version has to be corrected. The sample is not saved with the command. Without one, `lt` tells you what it takes for granted about your text, and you can correct it.
 
 From then on the command runs at once, without a model and without a network. It gets text and the files you name, and answers with text. It cannot start programs or reach the network.
 
@@ -448,7 +459,7 @@ cmd.exe, shell scripts, editors, make and other programs do not use a hook. `lt 
 
 `lt conjure show slug > slug.yaml` writes the recipe: what the command does and its examples, without the code. Someone else builds it with their own model, and the examples decide whether that worked: `lt conjure add slug.yaml`. It tells you first if the command writes files.
 
-There is also a public shelf of recipes, one file per command in the [lt-commands](https://github.com/adammpkins/lt-commands) repository. `lt conjure search csv` looks through it; `lt conjure add csvsum` fetches a recipe by its name, shows it, and asks before anything is built. When you make a command whose name is already on the shelf, `lt` offers that recipe instead of starting from scratch; if the shelf cannot be reached, nothing changes. To put a recipe there, `lt conjure share slug` prints it with a warning to read the examples first — they can hold private data — and a link where to paste it. It sends nothing. The shelf is set with `conjure_registry` in the config (`LT_CONJURE_REGISTRY`); `off` never contacts it.
+There is also a public shelf of recipes, one file per command in the [`lt-commands`](https://github.com/adammpkins/lt-commands) repository. `lt conjure search csv` looks through it; `lt conjure add csvsum` fetches a recipe by its name, shows it, and asks before anything is built. When you make a command whose name is already on the shelf, `lt` offers that recipe instead of starting from scratch; if the shelf cannot be reached, nothing changes. To put a recipe there, `lt conjure share slug` prints it with a warning to read the examples first — they can hold private data — and a link where to paste it. It sends nothing. After you make a new command, `lt` also asks whether you want to submit it: it shows you the recipe, and after a second yes it opens GitHub with the recipe filled in, where you send it yourself. The shelf is set with `conjure_registry` in the config (`LT_CONJURE_REGISTRY`); `off` never contacts it.
 
 Check the results with care: a command can be right on every example and still wrong on something nobody tried.
 
